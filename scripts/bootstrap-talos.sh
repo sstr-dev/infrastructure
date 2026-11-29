@@ -47,13 +47,28 @@ function get_nodes() {
     printf '%s\n' "${nodes}"
 }
 
+# Target node for bootstrap/kubeconfig: the first entry of `nodes` (not `endpoints`).
+# endpoints = where talosctl connects, nodes = target the endpoint's apid proxies to. Both are identical
+# in most clusters; for hrz01 the endpoints are port forwards (10.6.1.3:5000X) that are not
+# reachable from inside the cluster.
 function get_controller() {
     local controller
-    if ! controller="$(talosctl --talosconfig "${TALOSCONFIG_FILE}" config info --output yaml | yq --exit-status '.endpoints[0]')"; then
-        die "Failed to read first controller endpoint from talosconfig" "talosconfig" "${TALOSCONFIG_FILE}"
+    if ! controller="$(talosctl --talosconfig "${TALOSCONFIG_FILE}" config info --output yaml | yq --exit-status '.nodes[0]')"; then
+        die "Failed to read first node from talosconfig" "talosconfig" "${TALOSCONFIG_FILE}"
     fi
-    [[ -n "${controller}" ]] || die "No controller endpoint found in talosconfig" "talosconfig" "${TALOSCONFIG_FILE}"
+    [[ -n "${controller}" ]] || die "No node found in talosconfig" "talosconfig" "${TALOSCONFIG_FILE}"
     printf '%s\n' "${controller}"
+}
+
+# Address for --insecure (maintenance mode): talosctl connects directly to --nodes there, without the
+# endpoint proxy. Optional talos/<cluster>/maintenance-endpoints.yaml maps node -> reachable address
+# (e.g. "cp01.k8s.hrz01.internal: 10.6.1.3:50001"). Without the file/entry: the node itself.
+function get_maintenance_target() {
+    local node="${1:?}" file="${TALOS_DIR}/maintenance-endpoints.yaml" target=""
+    if [[ -f "${file}" ]]; then
+        target="$(yq ".[\"${node}\"] // \"\"" "${file}")"
+    fi
+    printf '%s\n' "${target:-${node}}"
 }
 
 # Apply the Talos configuration to all nodes listed in talosconfig.
@@ -85,8 +100,10 @@ function install_talos() {
 
         log warn "Secure apply failed, trying insecure apply" "node" "${node}" "error" "${output}"
 
-        if output="$(printf '%s' "${machine_config}" | talosctl --talosconfig "${TALOSCONFIG_FILE}" --nodes "${node}" apply-config --mode auto --insecure --file /dev/stdin 2>&1)"; then
-            log info "Applied Talos machine config (insecure)" "node" "${node}"
+        local target
+        target="$(get_maintenance_target "${node}")"
+        if output="$(printf '%s' "${machine_config}" | talosctl --talosconfig "${TALOSCONFIG_FILE}" --nodes "${target}" apply-config --mode auto --insecure --file /dev/stdin 2>&1)"; then
+            log info "Applied Talos machine config (insecure)" "node" "${node}" "target" "${target}"
             continue
         fi
 

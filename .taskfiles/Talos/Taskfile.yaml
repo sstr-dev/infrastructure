@@ -79,11 +79,17 @@ tasks:
     desc: Apply config to a node [cluster=required] [node=required] [MODE=auto]
     cmd: |
       {{.RENDER_MACHINE_SCRIPT}} {{.TALOS_MACHINE_FILE}} {{.TALOS_NODES_DIR}}/{{.node}}.yaml.j2 \
-        | talosctl --nodes {{.node}} apply-config --mode {{.MODE}} --file /dev/stdin {{if .INSECURE}}--insecure{{end}}
+        | talosctl --nodes {{if .INSECURE}}{{.MAINT_TARGET}}{{else}}{{.node}}{{end}} apply-config --mode {{.MODE}} --file /dev/stdin {{if .INSECURE}}--insecure{{end}}
     vars:
       MODE: '{{.MODE | default "auto"}}'
       INSECURE:
         sh: talosctl --talosconfig {{.talos_dir}}/talosconfig --nodes {{.node}} get machineconfig &> /dev/null || echo true
+      # --insecure connects directly to --nodes (no endpoint proxy) → optional mapping for port forwards (hrz01)
+      MAINT_TARGET:
+        sh: |
+          f={{.talos_dir}}/maintenance-endpoints.yaml
+          t=""; [ -f "$f" ] && t=$(yq '.["{{.node}}"] // ""' "$f")
+          echo "${t:-{{.node}}}"
     requires:
       vars:
         - cluster
@@ -191,8 +197,9 @@ tasks:
     desc: Generate the kubeconfig for a Talos cluster [cluster=main]
     cmd: talosctl kubeconfig --nodes {{.TALOS_CONTROLLER}} --force --force-context-name {{.cluster}} {{.cluster_dir}}
     vars:
+      # nodes (not endpoints): with port forwards (hrz01) the endpoints are not reachable from inside the cluster
       TALOS_CONTROLLER:
-        sh: talosctl --talosconfig {{.talos_dir}}/talosconfig config info --output json --talosconfig {{.talos_dir}}/talosconfig | jq --raw-output '.endpoints[]' | shuf -n 1
+        sh: talosctl --talosconfig {{.talos_dir}}/talosconfig config info --output json --talosconfig {{.talos_dir}}/talosconfig | jq --raw-output '.nodes[]' | shuf -n 1
     requires:
       vars: [cluster]
     preconditions:
