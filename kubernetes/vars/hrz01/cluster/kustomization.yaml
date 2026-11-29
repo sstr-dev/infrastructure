@@ -1,0 +1,8 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# hrz01: settings only for now. cluster-secrets (SOPS, key &hrz01) is added once an app needs it.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../settings
+resources: []

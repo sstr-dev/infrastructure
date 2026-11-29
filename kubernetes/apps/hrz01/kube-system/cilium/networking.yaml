@@ -1,0 +1,24 @@
+---
+# hrz01: LB IPs in the OPNsense LAN (DHCP range .101-.199, .100 = OPNsense IP alias, Talos .40-.43) → .45-.49 free for services
+# Reserved: .45 = SVC_GATEWAY_EXTERNAL, .46 = SVC_GATEWAY_INTERNAL (*.hrz01.lokis-casa.internal), rest e.g. TeamSpeak.
+# (values go into apps/hrz01/network/envoy-gateway.yaml postBuild.substitute, like test/main). Announced via L2 (ARP) on ens18; OPNsense forwards WAN ports to these IPs.
+# yaml-language-server: $schema=https://schemas.sstr.dev/cilium.io/ciliumloadbalancerippool_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: pool
+spec:
+  allowFirstLastIPs: "Yes"
+  blocks:
+    - start: 192.168.7.45
+      stop: 192.168.7.49
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/cilium.io/ciliuml2announcementpolicy_v2alpha1.json
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: l2-policy
+spec:
+  loadBalancerIPs: true
+  interfaces:
+    - ^ens18$
