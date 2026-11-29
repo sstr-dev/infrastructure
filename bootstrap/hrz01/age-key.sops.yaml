@@ -1,0 +1,32 @@
+apiVersion: v1
+data:
+  age.agekey: ENC[AES256_GCM,data:3N9mLg7feeFvXKCtHIcV093Azx9P5d24L9VGhDtVIIWE7pIJ264xY7jg8nckPcRUuzHuoe5GynZ3nRBeBAH+WOdlAXZZHBpiUMckWtzINV8wSwF4TH1UlOG/JzwKSw0psTdhXJXUGjDnO/8R83oZUbpXoJMwo667CLeWr7+vFGMRPtNSKQBlipwHTQ+diSHMNsa6nuB2K2ozcUoI4Qt3NbXHewdtpxXHofrZacEx/GLD54xnHFAnU+HIL3c/rcLRC9ZBT4C+I6J00r9MEdg+RpQSLg5KwBiZl9GoQ1Xj12Ybds20HieNX3Yv8W4/oOSfww/eWtXm/5Q7lCYq,iv:KonuMcgkECpXpJod20hOXU978zkV01RZZRoI7420TP4=,tag:vKus4tTUq7ktMKsfPlsRSQ==,type:str]
+kind: Secret
+metadata:
+  name: sops-age
+  namespace: flux-system
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBPeWxlOVBIZzE1ZzdmN3pN
+        aXI0cldzRGtTMG1HNjZRT200U1NkRlpHeG5rClZWUTdONjBUMXRmTmUrMy9hbHFt
+        UHUrNCt2M0VvMG1iZnpWNklHVGV0eFkKLS0tIG5kcHNpeTNHcm1PNG1DUU1NNnJM
+        amlXWWMwaVREeG1mWjhFRDV2WWRhL1EKP6Xd5VsbSPrcSKI2N3d6qWs9tirTl8UF
+        iE6YJxo/hFOnqx1+DTHeu7mzgbbDIU6yO2BIpWGkO/cl2E4/WlUpHg==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1qc49dwru7j4mcu3wpdyyqgdv35cl454nxr04xq5d2v0r7rpw4etsf656dy
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBWZTVJRzNNanVTYlc2ZnRU
+        WS9QV0dzV0RQTk5ybjV4OWQ4TmZOTzlOVkdNClJIdzRmT3ZCMUgyQXgyUW9VRmE2
+        Nys4cHNhQW5xbVlTN214aVVMMFRpSW8KLS0tIDIvUkZCdHBGMEVqSGpGWGtQZko2
+        QkNtcjBNYzV3RW9SRllIbU5BVUNuYzQKobugNdAbg4Y7wjpZAptgiZ62AjbmPlfw
+        b8Ta/uTs2dt69SFaxEXSl5fmoCxAIXtCmsI8U25nvsrKVaw+z9PtFQ==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age13x3gvqpe83vx0rcmcdcqnt202c4rsq3sax8s5q2p5t2lcjflpsvqgng8s3
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-11-29T20:38:52Z"
+  mac: ENC[AES256_GCM,data:Ybkw58AMRCTph9XZ0zYFC5Q0P1oq/Hd14yABaQzUt/p96OLntIjAtzm65KKRABsLFkG9rHurNPfi5NzVb3GcTKat+VszB130zFUbeGxKZWWfs4gy19z+7J1i47YEsN8ywOTwpdWeNVQzEJJx90VpsPtMYMTtaM6L5M3NbHXlniM=,iv:60tAT75q9EFUJaLzXDYxQDw7P9QhmzVfPr9O5EUsrfY=,tag:o2cspwZwZVac/Pg+rImOFw==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3

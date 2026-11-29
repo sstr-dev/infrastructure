@@ -55,9 +55,25 @@ function apply_secrets() {
     local -r cluster_secrets=(
         vault-cluster-creds.sops.yaml
     )
-    local -r flux_secrets=(
-        "${components_dir}/common/sops/secret.sops.yaml"
-    )
+    # SOPS age key for Flux (Secret sops-age in flux-system):
+    # cluster-specific bootstrap/<cluster>/age-key.sops.yaml wins. Without it, fall back to the GENERIC key
+    # (shared by all clusters, can decrypt every secret in the repo) only after explicit confirmation.
+    local -r cluster_age_secret="${ROOT_DIR}/bootstrap/${cluster}/age-key.sops.yaml"
+    local -r generic_age_secret="${components_dir}/common/sops/secret.sops.yaml"
+    local flux_secrets=()
+    if [[ -f "${cluster_age_secret}" ]]; then
+        log info "Using cluster-specific SOPS age secret" "file=${cluster_age_secret}"
+        flux_secrets=("${cluster_age_secret}")
+    else
+        log warn "No cluster-specific SOPS age secret found, fallback is the GENERIC key of all clusters" \
+            "missing=${cluster_age_secret}" "fallback=${generic_age_secret}"
+        if gum confirm --default=false "Apply the GENERIC sops-age key to cluster '${cluster}'?"; then
+            log warn "Confirmed: using the generic SOPS age secret" "cluster=${cluster}"
+            flux_secrets=("${generic_age_secret}")
+        else
+            log error "Aborted: create ${cluster_age_secret} first" "cluster=${cluster}"
+        fi
+    fi
     for secret in "${cluster_secrets[@]}"; do
         if [[ -f "${ROOT_DIR}/bootstrap/${cluster}/${secret}" ]]; then
             # Check if the secret resources are up-to-date
@@ -225,7 +241,7 @@ function apply_helm_apps() {
 
 function main() {
     check_env cluster
-    check_cli helmfile jq kubectl kustomize minijinja-cli yq
+    check_cli gum helmfile jq kubectl kustomize minijinja-cli yq
 
     # Apply resources and Helm releases
     # Talos requires the nodes to be 'Ready=False' before applying resources

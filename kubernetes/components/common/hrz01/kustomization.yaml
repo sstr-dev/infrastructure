@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Cluster-specific common component for hrz01 (pattern: components/common/<cluster>/).
+# Reuses the shared parts of components/common, but takes the SOPS secret from its OWN folder
+# (key &hrz01, see .sops.yaml), never ../sops (generic key of all clusters).
+# Use in kubernetes/apps/hrz01/<ns>/kustomization.yaml: components: [../../../components/common/hrz01]
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ../namespace.yaml
+  - ../repositories
+  - ./sops

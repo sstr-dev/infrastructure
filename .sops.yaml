@@ -4,8 +4,24 @@ keys:
   - &ansible age1pvq7pns09vm4cw3kyq4t9lawnaf8ywlhe7ksx3mct9r9dcutgcyss2sdqa
   - &talos age13f7w7x9zhz9gkpsrxtg437rjluv8cgvwxgq3dunlhexk49te7ywqj3xmf6
   - &terraform age1raxvpxd5y60s5ku7lh5gsrnmxdjpgrlg3svd96pm956x42gfepzs0acyq7
+  - &hrz01 age1qc49dwru7j4mcu3wpdyyqgdv35cl454nxr04xq5d2v0r7rpw4etsf656dy
 
 creation_rules:
+  # hrz01 (internet-facing, Hetzner): its own key, so the cluster can only decrypt hrz01 secrets.
+  # Must stay BEFORE the generic (bootstrap|kubernetes) rule (sops uses the first matching rule).
+  # *kubernetes stays a recipient so the admin can keep editing with the existing key.
+  - path_regex: (bootstrap|kubernetes)/(.*/)?hrz01/.*\.sops\.ya?ml
+    encrypted_regex: "^(data|stringData)$"
+    mac_only_encrypted: true
+    key_groups:
+      - age:
+          - *hrz01
+          - *kubernetes
+  - path_regex: kubernetes/(.*/)?hrz01/.*\.sops\.(env|ini|json|pem|toml)
+    key_groups:
+      - age:
+          - *hrz01
+          - *kubernetes
   - path_regex: (bootstrap|kubernetes)/.*\.sops\.ya?ml
     encrypted_regex: "^(data|stringData)$"
     mac_only_encrypted: true
