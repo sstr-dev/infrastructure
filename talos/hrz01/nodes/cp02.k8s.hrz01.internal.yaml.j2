@@ -1,0 +1,37 @@
+---
+machine:
+  install:
+    disk: /dev/sda
+    wipe: false # Indicates if the installation disk should be wiped at installation time.
+  type: controlplane
+  network:
+    hostname: cp02.k8s.hrz01.internal
+    interfaces:
+      - addresses:
+          - 192.168.7.42/24
+        interface: ens18 # PVE virtio net0; check with 'talosctl get links --insecure -n 10.6.1.3:50002'
+        dhcp: false
+        vip:
+          ip: 192.168.7.40
+        mtu: 1500
+        routes:
+          - gateway: 192.168.7.1
+            network: 0.0.0.0/0
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  maxSize: 32Gi
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: extra
+provisioning:
+  diskSelector:
+    match: system_disk
+  grow: true
+  minSize: 32Gi
+  maxSize: 128Gi
+filesystem:
+  type: xfs

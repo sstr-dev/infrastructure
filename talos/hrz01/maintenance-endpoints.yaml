@@ -1,0 +1,7 @@
+---
+# Only for --insecure (maintenance mode): talosctl connects there directly to --nodes, without the endpoint proxy.
+# The admin PC only reaches the OPNsense tunnel IP; port forwards 10.6.1.3:5000X -> 192.168.7.4X:50000.
+# Used by scripts/bootstrap-talos.sh (get_maintenance_target) and task talos:apply-node.
+cp01.k8s.hrz01.internal: 10.6.1.3:50001
+cp02.k8s.hrz01.internal: 10.6.1.3:50002
+cp03.k8s.hrz01.internal: 10.6.1.3:50003

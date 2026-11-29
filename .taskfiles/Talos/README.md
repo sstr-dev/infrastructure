@@ -27,6 +27,16 @@ Important paths:
 
 ## Common Tasks
 
+### Init (secrets, Vault, talosconfig)
+
+Idempotent preparation of a new or existing cluster (details: [`talos/README.md`](../../talos/README.md#secrets-and-talosconfig-task-talosinit)):
+
+```bash
+task talos:init cluster=hrz01                    # secrets in talos/<cluster>/.private + Vault, talosconfig, endpoints/nodes
+task talos:init cluster=hrz01 version=v1.14.4    # additionally download the ISO to .private/
+task talos:init cluster=hrz01 force=1            # recreate talosconfig
+```
+
 ### Bootstrap
 
 Bootstrap a Talos cluster:
@@ -156,10 +166,10 @@ task talos:generate-schematic cluster=main
 Generate the download URL for a Talos ISO:
 
 ```bash
-task talos:generate-iso-url version=v1.11.2
+task talos:generate-iso-url cluster=main version=v1.11.2
 ```
 
-Download the ISO:
+Download the ISO (lands in `talos/<cluster>/talos-<version>.iso`, gitignored; alternatively `task talos:init … version=…` → `.private/`):
 
 ```bash
 task talos:generate-iso cluster=main version=v1.11.2

@@ -1,0 +1,9 @@
+---
+# hrz01 (Hetzner pve01, internet-facing: TS3, later Envoy/ISPConfig) — deliberately WITHOUT the
+# "less security, faster" kernel args of main/test (mitigations, apparmor, selinux, auditd stay at the Talos defaults).
+# Only the extensions a Proxmox VM without NFS/iSCSI needs.
+customization:
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/qemu-guest-agent
+      - siderolabs/util-linux-tools

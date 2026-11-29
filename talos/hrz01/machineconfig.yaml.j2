@@ -1,0 +1,196 @@
+---
+# hrz01: Hetzner pve01, LAN 192.168.7.0/24 behind OPNsense, admin only via the OPNsense tunnel IP 10.6.1.3 (port forwards).
+# Derived from talos/test (2026-11-29). Differences: SANs/IPs, no Harbor mirrors, no NFS, NTP/DNS = OPNsense, topology region hrz01.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/siderolabs/talos/refs/heads/release-1.12/website/content/v1.12/schemas/config.schema.json
+version: v1alpha1
+machine:
+  ca:
+    crt: vault://Kubernetes/talos-hrz01#MACHINE_CA_CRT
+    {% if machinetype == 'controlplane' %}
+    key: vault://Kubernetes/talos-hrz01#MACHINE_CA_KEY
+    {% endif %}
+  certSANs:
+    - 127.0.0.1
+    - 192.168.7.40      # VIP
+    - 10.6.1.3          # OPNsense tunnel IP (port forwards 50001-50003)
+    - k8s.hrz01.internal
+  network:
+    nameservers:
+      - 192.168.7.1       # OPNsense (LAN may only use DNS/NTP from there)
+  features:
+    #apidCheckExtKeyUsage: true
+    diskQuotaSupport: true
+    hostDNS:
+      enabled: true
+      forwardKubeDNSToHost: true
+      resolveMemberNames: true
+    kubePrism:
+      enabled: true
+      port: 7445
+    {% if machinetype == 'controlplane' %}
+    kubernetesTalosAPIAccess:
+      enabled: true
+      allowedRoles: ["os:admin"]
+      allowedKubernetesNamespaces: ["system-upgrade"]
+    {% endif %}
+    rbac: true
+    stableHostname: false
+  files:
+    - op: create
+      path: /etc/cri/conf.d/20-customization.part
+      content: |
+        [plugins."io.containerd.cri.v1.images"]
+          discard_unpacked_layers = false
+        [plugins."io.containerd.cri.v1.runtime"]
+          cdi_spec_dirs = ["/var/cdi/static", "/var/cdi/dynamic"]
+          device_ownership_from_security_context = true
+  install:
+    image: factory.talos.dev/metal-installer/a7bcadbc1b6d03c0e687be3a5d9789ef7113362a6a1a038653dfd16283a92b6b:v1.14.4 # talos/hrz01/schematic.yaml
+    wipe: false
+    #extraKernelArgs:
+    #  - ipv6.disable=1
+  kubelet:
+    defaultRuntimeSeccompProfileEnabled: true
+    disableManifestsDirectory: true
+    #extraArgs:
+    #  max-pods: "200"
+    extraConfig:
+      maxPods: 250
+      serializeImagePulls: false
+    # https://github.com/siderolabs/kubelet
+    image: ghcr.io/siderolabs/kubelet:v1.37.1
+    nodeIP:
+      validSubnets: ["192.168.7.0/24"]
+    extraMounts:
+      - destination: /var/mnt/extra
+        options: ["bind", "rshared", "rw"]
+        source: /var/mnt/extra
+        type: bind
+  nodeLabels:
+    topology.kubernetes.io/region: hrz01
+    topology.kubernetes.io/zone: {{ 'm' if machinetype == 'controlplane' else 'w' }}
+  # no registry mirrors: harbor.sstr.dev is at home → hrz01 pulls directly (no home dependency)
+  sysctls:
+    fs.inotify.max_user_watches: "1048576"     # Watchdog
+    fs.inotify.max_user_instances: "8192"      # Watchdog
+    net.core.default_qdisc: fq                 # 10Gb/s
+    net.core.rmem_max: "67108864"              # 10Gb/s | Cloudflared / QUIC
+    net.core.wmem_max: "67108864"              # 10Gb/s | Cloudflared / QUIC
+    net.ipv4.neigh.default.gc_thresh1: "4096"  # Prevent ARP cache overflows
+    net.ipv4.neigh.default.gc_thresh2: "8192"  # Prevent ARP cache overflows
+    net.ipv4.neigh.default.gc_thresh3: "16384" # Prevent ARP cache overflows
+    net.ipv4.ping_group_range: 0 2147483647    # Allow Ping
+    net.ipv4.tcp_congestion_control: bbr       # 10Gb/s
+    net.ipv4.tcp_fastopen: "3"                 # Send and accept data in the opening SYN packet
+    net.ipv4.tcp_mtu_probing: "1"              # 10Gb/s | Jumbo frames
+    net.ipv4.tcp_notsent_lowat: "131072"       # Allow Ping
+    net.ipv4.tcp_rmem: 4096 87380 33554432     # 10Gb/s
+    net.ipv4.tcp_wmem: 4096 65536 33554432     # 10Gb/s
+    net.ipv4.tcp_slow_start_after_idle: "0"    # Allow Ping
+    net.ipv4.tcp_window_scaling: "1"           # 10Gb/s
+    #net.ipv6.conf.all.autoconf: "0"            # disable IPv6 autoconfig
+    #net.ipv6.conf.default.autoconf: "0"        # disable IPv6 autoconfig
+    user.max_user_namespaces: "11255"          # User Namespaces
+    vm.nr_hugepages: {{ '0' if machinetype == 'controlplane' else '1024' }}  # PostgreSQL
+  token: vault://Kubernetes/talos-hrz01#MACHINE_TOKEN
+  type: {{ machinetype }}
+  time:
+    disabled: false
+    servers: ["192.168.7.1"]   # OPNsense
+cluster:
+  ca:
+    crt: vault://Kubernetes/talos-hrz01#CLUSTER_CA_CRT
+    {% if machinetype == 'controlplane' %}
+    key: vault://Kubernetes/talos-hrz01#CLUSTER_CA_KEY
+    {% endif %}
+  clusterName: hrz01
+  controlPlane:
+    endpoint: https://k8s.hrz01.internal:6443   # split DNS: home → 10.6.1.3, OPNsense Unbound → 192.168.7.40
+  discovery:
+    enabled: true
+    registries:
+      kubernetes:
+        disabled: true
+      service:
+        disabled: false
+  id: vault://Kubernetes/talos-hrz01#CLUSTER_ID
+  network:
+    cni:
+      name: none
+    dnsDomain: cluster.local
+    podSubnets: ["10.42.0.0/16"]
+    serviceSubnets: ["10.43.0.0/16"]
+  secret: vault://Kubernetes/talos-hrz01#CLUSTER_SECRET
+  token: vault://Kubernetes/talos-hrz01#CLUSTER_TOKEN
+  {% if machinetype == 'controlplane' %}
+  aggregatorCA:
+    crt: vault://Kubernetes/talos-hrz01#CLUSTER_AGGREGATORCA_CRT
+    key: vault://Kubernetes/talos-hrz01#CLUSTER_AGGREGATORCA_KEY
+  # # Allows running workload on control-plane nodes.
+  allowSchedulingOnControlPlanes: true
+  apiServer:
+    certSANs:
+      - 127.0.0.1
+      - 192.168.7.40      # VIP
+      - 10.6.1.3          # OPNsense tunnel IP (port forward 6443 -> VIP)
+      - k8s.hrz01.internal
+    extraArgs:
+      enable-aggregator-routing: true
+      feature-gates: MutatingAdmissionPolicy=true
+      runtime-config: admissionregistration.k8s.io/v1beta1=true
+    image: registry.k8s.io/kube-apiserver:v1.37.1
+    disablePodSecurityPolicy: true
+  controllerManager:
+    extraArgs:
+      bind-address: 0.0.0.0
+      #node-cidr-mask-size-ipv6: "112"
+    image: registry.k8s.io/kube-controller-manager:v1.37.1
+  coreDNS:
+    disabled: true
+  etcd:
+    advertisedSubnets: ["192.168.7.0/24"]
+    ca:
+      crt: vault://Kubernetes/talos-hrz01#CLUSTER_ETCD_CA_CRT
+      key: vault://Kubernetes/talos-hrz01#CLUSTER_ETCD_CA_KEY
+    extraArgs:
+      listen-metrics-urls: http://0.0.0.0:2381
+  proxy:
+    disabled: true
+    image: registry.k8s.io/kube-proxy:v1.37.1
+  secretboxEncryptionSecret: vault://Kubernetes/talos-hrz01#CLUSTER_SECRETBOXENCRYPTIONSECRET
+  scheduler:
+    config:
+      apiVersion: kubescheduler.config.k8s.io/v1
+      kind: KubeSchedulerConfiguration
+      profiles:
+        - schedulerName: default-scheduler
+          plugins:
+            score:
+              disabled:
+                - name: ImageLocality
+          pluginConfig:
+            - name: PodTopologySpread
+              args:
+                defaultingType: List
+                defaultConstraints:
+                  - maxSkew: 1
+                    topologyKey: kubernetes.io/hostname
+                    whenUnsatisfiable: ScheduleAnyway
+    image: registry.k8s.io/kube-scheduler:v1.37.1
+    extraArgs:
+      bind-address: 0.0.0.0
+  serviceAccount:
+    key: vault://Kubernetes/talos-hrz01#CLUSTER_SERVICEACCOUNT_KEY
+  {% endif %}
+---
+apiVersion: v1alpha1
+kind: WatchdogTimerConfig
+device: /dev/watchdog0
+timeout: 5m
+---
+# attempt to reduce / disable the broken Talos OOM "feature"
+apiVersion: v1alpha1
+kind: OOMConfig
+triggerExpression: "false"
+cgroupRankingExpression: "0.0"
+sampleInterval: "5s"

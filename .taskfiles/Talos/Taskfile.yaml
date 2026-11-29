@@ -26,6 +26,15 @@ tasks:
       - find --version | grep -q GNU
       - test -f {{.SCRIPTS_DIR}}/bootstrap-talos.sh
       - which gum vault talosctl yq
+  init:
+    desc: Prepare Talos secrets (Vault) + talosconfig, idempotent [cluster=required] [version=ISO download to .private]
+    cmd: bash {{.SCRIPTS_DIR}}/talos-init-cluster.sh {{.cluster}} {{if .version}}--iso {{.version}}{{end}} {{if .force}}--force-talosconfig{{end}}
+    requires:
+      vars: [cluster]
+    preconditions:
+      - test -f {{.SCRIPTS_DIR}}/talos-init-cluster.sh
+      - test -f {{.talos_dir}}/machineconfig.yaml.j2
+
   apps:
     desc: Bootstrap Cluster apps
     cmds:
@@ -283,7 +292,9 @@ tasks:
     desc: Download a Talos ISO for a specific version [version=required] [cluster=main]
     vars:
       ISO_URL:
-        sh: task --silent generate-iso-url version={{.version}}
+        # namespace + cluster required: the shell-out runs against the root Taskfile, otherwise "task does not exist"
+        # (and without cluster the schematic of main would be used)
+        sh: task --silent talos:generate-iso-url cluster={{.cluster}} version={{.version}}
     requires:
       vars: [version, cluster]
     preconditions:

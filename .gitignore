@@ -72,6 +72,10 @@ db.snapshot
 talos/_out
 talosconfig
 talos-secrets.yaml
+# safety net: plaintext/large artifacts from talosctl gen config / ISO download (belong in talos/<cluster>/.private/)
+talos/**/controlplane.yaml
+talos/**/worker.yaml
+talos/**/*.iso
 
 .local
 .codex
