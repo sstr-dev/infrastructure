@@ -1,0 +1,218 @@
+# One KS per certificate -> isolated failures. Secret in hrz01: network/<NAME>-tls (apex + wildcard).
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-dev
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: dev
+      DOMAIN: ${SECRET_DEV_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-dev-cube
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: dev-cube
+      DOMAIN: cube.${SECRET_DEV_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-domain
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: domain
+      DOMAIN: ${SECRET_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-domain-cube
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: domain-cube
+      DOMAIN: cube.${SECRET_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-game
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: game
+      DOMAIN: ${SECRET_GAME_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-dev-cube-s3
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: dev-cube-s3
+      DOMAIN: s3.cube.${SECRET_DEV_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-dev-cube-web
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: dev-cube-web
+      DOMAIN: web.cube.${SECRET_DEV_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-domain-cube-s3
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: domain-cube-s3
+      DOMAIN: s3.cube.${SECRET_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-domain-cube-web
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate
+  postBuild:
+    substitute:
+      NAME: domain-cube-web
+      DOMAIN: web.cube.${SECRET_DOMAIN}
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true
+# TODO private: which cluster-secrets key? then: gen private '${SECRET_<X>_DOMAIN}'

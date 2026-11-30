@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Stage 1: applies one Flux KS per hrz01 certificate (./certificates) with SECRET_* from cluster-secrets resolved.
+# Switch issuer for ALL hrz01 certs here (letsencrypt-staging -> letsencrypt-production).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-certificates
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/main/hrz01-sync/certificates
+  postBuild:
+    substitute:
+      HRZ01_CERT_ISSUER: letsencrypt-staging
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false

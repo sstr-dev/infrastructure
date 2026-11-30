@@ -1,0 +1,9 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Template (cluster main): issue <DOMAIN> + *.<DOMAIN> here and push the TLS secret to hrz01 network/<NAME>-tls.
+# Vars: NAME, DOMAIN, CERT_ISSUER (set per cert in apps/main/hrz01-sync/certificates/certificates.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./certificate.yaml
+  - ./pushsecret.yaml

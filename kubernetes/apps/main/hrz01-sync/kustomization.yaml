@@ -9,4 +9,5 @@ components:
 replacements:
   - path: ../../../components/replacements/ks.yaml
 resources:
+  - ./certificates.yaml
   - ./hrz01-sync.yaml

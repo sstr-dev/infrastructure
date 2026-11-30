@@ -1,11 +1,15 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Secret cloudflare (DNS token, customer zones only) is pushed from main (apps/base/hrz01-sync/cert-manager.yaml).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: cert-manager
 components:
-  - ../../../components/common/hrz01
+  - ../../../components/common/hrz01-nosops
+  - ../../../vars/hrz01/cluster
+  - ../../../components/eso-push-target
 replacements:
   - path: ../../../components/replacements/ks.yaml
 resources:
   - ./cert-manager.yaml
+  - ./issuer.yaml
