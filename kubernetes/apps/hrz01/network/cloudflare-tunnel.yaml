@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Remotely managed tunnel `hrz01` (public hostnames in the Cloudflare dashboard).
+# hrz01 has no ESO and no Grafana operator -> drop ExternalSecret + GrafanaDashboard; secret comes via PushSecret from main.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cloudflare-tunnel
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/base/network/cloudflare-tunnel
+  patches:
+    - patch: |-
+        $patch: delete
+        apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: not-used
+      target:
+        kind: ExternalSecret
+    - patch: |-
+        $patch: delete
+        apiVersion: grafana.integreatly.org/v1beta1
+        kind: GrafanaDashboard
+        metadata:
+          name: not-used
+      target:
+        kind: GrafanaDashboard
+  postBuild:
+    substitute:
+      REPLICAS: "1"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false

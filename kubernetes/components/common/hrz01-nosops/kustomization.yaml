@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Like components/common/hrz01, but WITHOUT the per-namespace sops-age copy (the hrz01 SOPS key).
+# Required for namespaces with components/eso-push-target: there the push token of cluster main may read/write all
+# secrets -> sops-age must not be present. Flux decrypts centrally (kustomize-controller --sops-age-secret, flux-system).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ../namespace.yaml
+  - ../repositories

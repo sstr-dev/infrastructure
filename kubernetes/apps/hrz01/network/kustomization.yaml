@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Secret cloudflare-tunnel is pushed from main (apps/base/hrz01-sync/network.yaml) -> push target component.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: network
+components:
+  - ../../../components/common/hrz01-nosops
+  - ../../../vars/hrz01/cluster
+  - ../../../components/eso-push-target
+replacements:
+  - path: ../../../components/replacements/ks.yaml
+resources:
+  - ./cloudflare-tunnel.yaml

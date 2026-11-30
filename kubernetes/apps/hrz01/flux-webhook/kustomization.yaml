@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# GitHub -> Flux Receiver for hrz01, in its OWN namespace (not flux-system): the push token (main ESO) must not get
+# secret rights next to sops-age. notification-controller's webhook-receiver serves Receivers in all namespaces.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: flux-webhook
+components:
+  - ../../../components/common/hrz01-nosops
+  - ../../../vars/hrz01/cluster
+  - ../../../components/eso-push-target
+replacements:
+  - path: ../../../components/replacements/ks.yaml
+resources:
+  - ./addons.yaml
