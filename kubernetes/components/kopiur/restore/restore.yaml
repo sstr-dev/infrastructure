@@ -11,7 +11,7 @@ spec:
     onMissingSnapshot: Fail
   repository:
     kind: ClusterRepository
-    name: nas
+    name: ${KOPIUR_REPOSITORY:=nas}
   source:
     identity:
       hostname: ${KOPIUR_HOSTNAME}

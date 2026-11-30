@@ -16,3 +16,5 @@ data:
 
   SNAPSHOTCLASS: csi-local-hostpath
   STORAGECLASS: local-hostpath
+
+  KOPIUR_REPOSITORY: s3

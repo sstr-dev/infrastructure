@@ -27,6 +27,9 @@ spec:
   postBuild:
     substitute:
       APP: *app
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings # CLUSTER, CLUSTER_TIMEZONE (was substituted empty)
   prune: true
   sourceRef:
     kind: GitRepository

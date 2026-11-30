@@ -34,5 +34,10 @@ components:
 | `KOPIUR_SNAPSHOTCLASS` | `longhorn-snapclass` | VolumeSnapshotClass used by the policy |
 | `KOPIUR_PUID` | `1000` | Mover container user ID |
 | `KOPIUR_PGID` | `1000` | Mover container group and filesystem group ID |
+| `KOPIUR_REPOSITORY` | `nas` | ClusterRepository for policy/restore (hrz01: `s3` via `cluster-settings`) |
 
 Values omitted from `postBuild.substitute` use the defaults above. `APP` is required and names the generated resources and source PVC.
+
+**hrz01:** add `postBuild.substituteFrom: [{kind: ConfigMap, name: cluster-settings}]` to the app's Flux Kustomization, so
+`KOPIUR_REPOSITORY` (`s3`), `STORAGECLASS` and `SNAPSHOTCLASS` come from the cluster settings (otherwise `longhorn` is used).
+Do not use `namespace/` there (no ESO in hrz01); credentials come via `credentialProjection` from `kopiur-system/kopiur-s3`.

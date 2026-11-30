@@ -1,0 +1,26 @@
+---
+# One Flux Kustomization per secret pushed 1:1 from Vault kv/hrz01/<VAULT_KEY> to hrz01 <TARGET_NAMESPACE>/<SECRET>.
+# hrz01: add components/eso-push-target to kubernetes/apps/hrz01/<TARGET_NAMESPACE>/kustomization.yaml first.
+# Not yet listed in kustomization.yaml (only comments) -> add `./pushes.yaml` to resources with the first real entry.
+# Example:
+#
+# apiVersion: kustomize.toolkit.fluxcd.io/v1
+# kind: Kustomization
+# metadata:
+#   name: hrz01-push-network-cloudflare-tunnel
+# spec:
+#   dependsOn:
+#     - name: hrz01-sync
+#   interval: 1h
+#   path: ./kubernetes/apps/base/hrz01-sync/template
+#   postBuild:
+#     substitute:
+#       SECRET: cloudflare-tunnel
+#       TARGET_NAMESPACE: network
+#       VAULT_KEY: cloudflare-tunnel
+#   prune: true
+#   sourceRef:
+#     kind: GitRepository
+#     name: flux-system
+#     namespace: flux-system
+#   wait: false

@@ -13,7 +13,7 @@ spec:
       volume:
         nfs:
           server: nas.main.internal
-          path: /mnt/user/main-backup/kopiur
+          path: /mnt/user/main-backup/kopiur-${CLUSTER} # one repo per cluster (single maintenance owner)
   credentialProjection:
     allowed: true
   catalog:

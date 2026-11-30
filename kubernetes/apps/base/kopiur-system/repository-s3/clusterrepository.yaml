@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kopiur.home-operations.com/clusterrepository_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: ClusterRepository
+metadata:
+  name: s3
+spec:
+  allowedNamespaces:
+    all: true
+  backend:
+    s3:
+      bucket: '${AWS_S3_BUCKET}'
+      endpoint: '${AWS_S3_ENDPOINT}'
+      region: '${AWS_REGION}'
+      tls:
+        disableTls: true # internal Garage, plain HTTP inside the IPsec tunnel
+      auth:
+        secretRef: &secret
+          name: kopiur-s3
+          namespace: kopiur-system
+  credentialProjection:
+    allowed: true
+  catalog:
+    fallbackNamespace: kopiur-system
+    periodicRefresh: true
+    refreshInterval: 1h
+  encryption:
+    passwordSecretRef:
+      <<: *secret
+      key: KOPIA_PASSWORD
+  identityDefaults:
+    hostnameExpr: "'${CLUSTER}'"
+    usernameExpr: "namespace + '-' + policyName"
+  mode: ReadWrite
+  maintenance:
+    enabled: true
+    namespace: kopiur-system
+    schedule:
+      full:
+        cron: "0 4 * * *"
+        jitter: 1h
+      quick:
+        cron: "0 * * * *"
+        jitter: 10m
+      timezone: ${CLUSTER_TIMEZONE}
+    takeoverPolicy: Force
+  scheduleDefaults:
+    timezone: ${CLUSTER_TIMEZONE}
+  parameters:
+    epoch:
+      minDuration: 1h

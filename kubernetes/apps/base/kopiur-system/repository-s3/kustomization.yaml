@@ -1,0 +1,8 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# S3 ClusterRepository (hrz01 -> internal home Garage via IPsec). Bucket/endpoint/region via Flux substituteFrom
+# Secret kopiur-s3 (pushed from main, apps/base/hrz01-sync), cluster vars via ConfigMap cluster-settings.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./clusterrepository.yaml

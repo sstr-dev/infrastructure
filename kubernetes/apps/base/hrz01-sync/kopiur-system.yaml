@@ -63,9 +63,4 @@ spec:
     secret:
       name: hrz01-kopiur-s3
   data:
-    - match: {secretKey: AWS_ACCESS_KEY_ID, remoteRef: {remoteKey: kopiur-s3, property: AWS_ACCESS_KEY_ID}}
-    - match: {secretKey: AWS_SECRET_ACCESS_KEY, remoteRef: {remoteKey: kopiur-s3, property: AWS_SECRET_ACCESS_KEY}}
-    - match: {secretKey: AWS_REGION, remoteRef: {remoteKey: kopiur-s3, property: AWS_REGION}}
-    - match: {secretKey: AWS_S3_BUCKET, remoteRef: {remoteKey: kopiur-s3, property: AWS_S3_BUCKET}}
-    - match: {secretKey: AWS_S3_ENDPOINT, remoteRef: {remoteKey: kopiur-s3, property: AWS_S3_ENDPOINT}}
-    - match: {secretKey: KOPIA_PASSWORD, remoteRef: {remoteKey: kopiur-s3, property: KOPIA_PASSWORD}}
+    - match: {remoteRef: {remoteKey: kopiur-s3}} # no secretKey = whole secret (kubernetes provider, tested)
