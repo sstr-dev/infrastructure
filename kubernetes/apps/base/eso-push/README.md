@@ -14,5 +14,12 @@ kubectl -n eso-push get secret eso-push-token -o json \
   | jq '{token: (.data.token|@base64d), "ca.crt": (.data["ca.crt"]|@base64d)}' \
   | vault kv put kv/hrz01/eso-push -
 ```
+or
+```sh
+flux --context hrz01 reconcile ks cluster-apps --with-source
+kubectl --context hrz01 -n eso-push get secret eso-push-token -o json \
+  | jq '{token: (.data.token|@base64d), "ca.crt": (.data["ca.crt"]|@base64d)}' \
+  | vault kv put kv/hrz01/eso-push -
+```
 
 Rotation: `kubectl -n eso-push delete secret eso-push-token`, reconcile Flux, run the command again.
