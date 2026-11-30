@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Envoy Gateway controller (shared base minus GrafanaDashboards: no Grafana operator in hrz01).
+# wait: true -> envoy-config only runs once the HelmRelease (incl. Gateway API CRDs) is ready.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-gateway
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/hrz01/network/envoy-gateway/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 10m
+  wait: true
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Gateways envoy-external (.45, public certs pushed from main) + envoy-internal (.46, internal CA cert pushed from main).
+# LB IPs from the CiliumLoadBalancerIPPool (apps/hrz01/kube-system/cilium/networking.yaml), L2 on ens18.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-config
+spec:
+  dependsOn:
+    - name: envoy-gateway
+  interval: 1h
+  path: ./kubernetes/apps/hrz01/network/envoy-gateway/config
+  postBuild:
+    substitute:
+      REPLICAS: "1"
+      SVC_GATEWAY_EXTERNAL: 192.168.7.45
+      SVC_GATEWAY_INTERNAL: 192.168.7.46
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false

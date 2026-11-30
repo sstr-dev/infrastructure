@@ -12,3 +12,4 @@ replacements:
   - path: ../../../components/replacements/ks.yaml
 resources:
   - ./cloudflare-tunnel.yaml
+  - ./envoy-gateway.yaml
