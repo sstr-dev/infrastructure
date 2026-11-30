@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: eso-push
+components:
+  - ../../../components/common/hrz01
+  - ../../../vars/hrz01/cluster
+replacements:
+  - path: ../../../components/replacements/ks.yaml
+resources:
+  - ./eso-push.yaml

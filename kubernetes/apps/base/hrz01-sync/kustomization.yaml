@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Cluster main: push secrets from Vault (kv/hrz01/*) into cluster hrz01 (decision A, case 2026-11-29-hrz01-talos-cluster).
+# Flow: Vault -> ExternalSecret (here) -> local Secret -> PushSecret -> SecretStore (kubernetes, hrz01 API via IPsec) -> Secret in hrz01.
+# Per hrz01 target namespace: one SecretStore (remoteNamespace is store-level) + ExternalSecret/PushSecret per secret.
+# hrz01 side: apps/base/eso-push + components/eso-push-target in the target namespace.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./access.yaml
+  - ./kopiur-system.yaml

@@ -1,0 +1,25 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eso-push
+---
+# long-lived token, read once and stored in Vault (kv/hrz01/eso-push: token, ca.crt)
+# rotate: delete this Secret (Flux recreates it), store the new token in Vault again
+apiVersion: v1
+kind: Secret
+metadata:
+  name: eso-push-token
+  annotations:
+    kubernetes.io/service-account.name: eso-push
+type: kubernetes.io/service-account-token
+---
+# bound per target namespace only (components/eso-push-target) -> no cluster-wide secret access
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: eso-push-secrets
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, watch, create, update, patch, delete]

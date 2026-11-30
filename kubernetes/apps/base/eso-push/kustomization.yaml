@@ -1,0 +1,9 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Target side of the PushSecret path main -> hrz01 (no ESO in hrz01).
+# ESO in cluster `main` authenticates with the token of SA eso-push; rights per target namespace only
+# via components/eso-push-target (RoleBinding). Bootstrap: token + ca.crt -> Vault kv/hrz01/eso-push (see README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./rbac.yaml

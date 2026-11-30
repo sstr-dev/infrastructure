@@ -1,0 +1,8 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# hrz01: allow ESO in `main` (SA eso-push/eso-push) to manage secrets in THIS namespace.
+# Use in kubernetes/apps/hrz01/<ns>/kustomization.yaml: components: [../../../components/eso-push-target]
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ./rolebinding.yaml

@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# kopiur itself follows later; for now namespace + push target for secret kopiur-s3 (from main, apps/base/hrz01-sync).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kopiur-system
+components:
+  - ../../../components/common/hrz01
+  - ../../../vars/hrz01/cluster
+  - ../../../components/eso-push-target

@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/externalsecret_v1.json
+# token + ca.crt of SA eso-push in hrz01 (bootstrap: apps/base/eso-push/README.md)
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: hrz01-kube
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault-backend
+  target:
+    name: hrz01-kube
+  dataFrom:
+    - extract:
+        key: hrz01/eso-push

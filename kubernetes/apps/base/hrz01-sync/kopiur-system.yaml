@@ -1,0 +1,71 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/secretstore_v1.json
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: hrz01-kopiur-system
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: kopiur-system
+      server:
+        # trailing dot = FQDN: in main the search domain k8s.main.internal answers NODATA and breaks the lookup
+        url: https://k8s.hrz01.internal.:6443
+        caProvider:
+          type: Secret
+          name: hrz01-kube
+          key: ca.crt
+      auth:
+        token:
+          bearerToken:
+            name: hrz01-kube
+            key: token
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/externalsecret_v1.json
+# Vault kv/hrz01/kopiur (internal Garage, bucket hrz01-kopiur). Keys named for the s3 ClusterRepository
+# (${AWS_S3_ENDPOINT}/${AWS_S3_BUCKET} via Flux substituteFrom); kopia wants the endpoint without scheme.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: hrz01-kopiur-s3
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault-backend
+  target:
+    name: hrz01-kopiur-s3
+    template:
+      engineVersion: v2
+      data:
+        AWS_ACCESS_KEY_ID: '{{ .AWS_ACCESS_KEY_ID }}'
+        AWS_SECRET_ACCESS_KEY: '{{ .AWS_SECRET_ACCESS_KEY }}'
+        AWS_REGION: '{{ .AWS_REGION | trim }}'
+        AWS_S3_BUCKET: '{{ .AWS_BUCKET | trim }}'
+        AWS_S3_ENDPOINT: '{{ .AWS_ENDPOINTS | trim | trimPrefix "http://" | trimPrefix "https://" }}'
+        KOPIA_PASSWORD: '{{ .KOPIA_PASSWORD }}'
+  dataFrom:
+    - extract:
+        key: hrz01/kopiur
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/pushsecret_v1alpha1.json
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: hrz01-kopiur-s3
+spec:
+  refreshInterval: 1h
+  deletionPolicy: Delete
+  updatePolicy: Replace
+  secretStoreRefs:
+    - kind: SecretStore
+      name: hrz01-kopiur-system
+  selector:
+    secret:
+      name: hrz01-kopiur-s3
+  data:
+    - match: {secretKey: AWS_ACCESS_KEY_ID, remoteRef: {remoteKey: kopiur-s3, property: AWS_ACCESS_KEY_ID}}
+    - match: {secretKey: AWS_SECRET_ACCESS_KEY, remoteRef: {remoteKey: kopiur-s3, property: AWS_SECRET_ACCESS_KEY}}
+    - match: {secretKey: AWS_REGION, remoteRef: {remoteKey: kopiur-s3, property: AWS_REGION}}
+    - match: {secretKey: AWS_S3_BUCKET, remoteRef: {remoteKey: kopiur-s3, property: AWS_S3_BUCKET}}
+    - match: {secretKey: AWS_S3_ENDPOINT, remoteRef: {remoteKey: kopiur-s3, property: AWS_S3_ENDPOINT}}
+    - match: {secretKey: KOPIA_PASSWORD, remoteRef: {remoteKey: kopiur-s3, property: KOPIA_PASSWORD}}
