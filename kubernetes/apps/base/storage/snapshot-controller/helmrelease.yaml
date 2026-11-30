@@ -25,6 +25,12 @@ spec:
   interval: 1h
   values:
     controller:
+      args:
+        # democratic-csi local-hostpath runs its csi-snapshotter per node (--node-deployment=true) and only takes
+        # VolumeSnapshotContents labelled snapshot.storage.kubernetes.io/managed-by=<node>. That label is only set by the
+        # snapshot-controller with this flag; without it snapshots stay readyToUse=false forever (found on hrz01, 2026-11-30).
+        # Central snapshotters (without --node-deployment) are not affected.
+        enableDistributedSnapshotting: true
       replicaCount: ${REPLICAS:=1}
       serviceMonitor:
         create: true
