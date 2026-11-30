@@ -9,26 +9,7 @@ metadata:
   name: flux-addons
 spec:
   interval: 1h
-  path: ./kubernetes/apps/base/flux-system/addons
-  patches:
-    - patch: |-
-        $patch: delete
-        apiVersion: external-secrets.io/v1
-        kind: ExternalSecret
-        metadata:
-          name: not-used
-      target:
-        kind: ExternalSecret
-    - patch: |-
-        - op: add
-          path: /spec/resources/0/namespace
-          value: flux-system
-        - op: add
-          path: /spec/resources/1/namespace
-          value: flux-system
-      target:
-        kind: Receiver
-        name: github-webhook
+  path: ./kubernetes/apps/hrz01/flux-webhook/addons
   prune: true
   sourceRef:
     kind: GitRepository

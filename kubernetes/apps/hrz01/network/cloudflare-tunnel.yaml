@@ -8,24 +8,7 @@ metadata:
   name: cloudflare-tunnel
 spec:
   interval: 1h
-  path: ./kubernetes/apps/base/network/cloudflare-tunnel
-  patches:
-    - patch: |-
-        $patch: delete
-        apiVersion: external-secrets.io/v1
-        kind: ExternalSecret
-        metadata:
-          name: not-used
-      target:
-        kind: ExternalSecret
-    - patch: |-
-        $patch: delete
-        apiVersion: grafana.integreatly.org/v1beta1
-        kind: GrafanaDashboard
-        metadata:
-          name: not-used
-      target:
-        kind: GrafanaDashboard
+  path: ./kubernetes/apps/hrz01/network/cloudflare-tunnel
   postBuild:
     substitute:
       REPLICAS: "1"

@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# hrz01 overlay of the shared flux addons: no ESO (secret via PushSecret), Receiver lives in flux-webhook -> refs to flux-system.
+# Patches live HERE, not in the Flux Kustomization: clusters/hrz01/apps.yaml replaces spec.patches of every child KS.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/flux-system/addons
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: not-used
+    target:
+      kind: ExternalSecret
+  - patch: |-
+      - op: add
+        path: /spec/resources/0/namespace
+        value: flux-system
+      - op: add
+        path: /spec/resources/1/namespace
+        value: flux-system
+    target:
+      kind: Receiver
+      name: github-webhook

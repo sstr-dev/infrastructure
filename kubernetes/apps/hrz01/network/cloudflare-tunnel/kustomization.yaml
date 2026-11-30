@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# hrz01 overlay of the shared cloudflare-tunnel base: no ESO / Grafana operator in hrz01 (secret via PushSecret from main).
+# Patches live HERE, not in the Flux Kustomization: clusters/hrz01/apps.yaml replaces spec.patches of every child KS.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/network/cloudflare-tunnel
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: not-used
+    target:
+      kind: ExternalSecret
+  - patch: |-
+      $patch: delete
+      apiVersion: grafana.integreatly.org/v1beta1
+      kind: GrafanaDashboard
+      metadata:
+        name: not-used
+    target:
+      kind: GrafanaDashboard
