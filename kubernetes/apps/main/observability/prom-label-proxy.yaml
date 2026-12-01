@@ -1,0 +1,24 @@
+---
+# Per-cluster view on main's Prometheus: Grafana datasources prometheus-<cluster> send X-Cluster,
+# prom-label-proxy enforces cluster="<value>" on every query (dashboards without a cluster variable).
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app prom-label-proxy
+spec:
+  dependsOn:
+    - name: kube-prometheus-stack
+    - name: grafana-instance
+  interval: 1h
+  path: ./kubernetes/apps/main/observability/prom-label-proxy
+  postBuild:
+    substitute:
+      APP: *app
+      CLUSTER: ${CLUSTER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false

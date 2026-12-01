@@ -1,0 +1,44 @@
+---
+# Same Prometheus, restricted to one cluster via prom-label-proxy (header X-Cluster).
+# Datasource "prometheus" (default) stays unrestricted = all clusters.
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: prometheus-main
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasource:
+    uid: prometheus-main
+    type: prometheus
+    name: prometheus-main
+    access: proxy
+    url: http://prom-label-proxy.observability.svc.cluster.local:8080
+    jsonData:
+      prometheusType: Prometheus
+      httpHeaderName1: X-Cluster
+    secureJsonData:
+      httpHeaderValue1: main
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: prometheus-test
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasource:
+    uid: prometheus-test
+    type: prometheus
+    name: prometheus-test
+    access: proxy
+    url: http://prom-label-proxy.observability.svc.cluster.local:8080
+    jsonData:
+      prometheusType: Prometheus
+      httpHeaderName1: X-Cluster
+    secureJsonData:
+      httpHeaderValue1: test
