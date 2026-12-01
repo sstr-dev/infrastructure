@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# tuppr needs no secrets -> nosops variant. Talos API access for this namespace:
+# talos/hrz01/machineconfig.yaml.j2 kubernetesTalosAPIAccess (os:admin, system-upgrade).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: system-upgrade
+components:
+  - ../../../components/common/hrz01-nosops
+  - ../../../vars/hrz01/cluster
+replacements:
+  - path: ../../../components/replacements/ks.yaml
+resources:
+  - ./tuppr.yaml
