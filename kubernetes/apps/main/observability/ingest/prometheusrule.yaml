@@ -17,3 +17,11 @@ spec:
             cluster: test
           annotations:
             summary: No metrics from cluster test for 10m (agent, network or envoy-ingest down)
+        - alert: RemoteClusterMetricsMissing
+          expr: absent_over_time(up{cluster="registry"}[10m])
+          for: 5m
+          labels:
+            severity: warning
+            cluster: registry
+          annotations:
+            summary: No metrics from cluster registry for 10m (agent, network or envoy-ingest down)

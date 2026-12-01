@@ -151,3 +151,37 @@ spec:
     - datasourceName: prometheus
       inputName: DS_DS_PROMETHEUS
   url: https://git.deuxfleurs.fr/Deuxfleurs/garage/raw/branch/main-v1/script/telemetry/grafana-garage-dashboard-prometheus.json
+---
+# "K8S Dashboard" (grafana.com 15661 rev 2), formerly only in registry. Vendored with a datasource selector and
+# origin_prometheus -> cluster (scripts/grafana-dashboard-vendor.py --rename-label origin_prometheus=cluster --ds-uid WAYOn0FGz).
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: kubernetes-overview
+spec:
+  allowCrossNamespaceImport: true
+  folder: kubernetes
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  configMapRef:
+    name: kubernetes-overview-dashboard
+    key: kubernetes-overview.json
+---
+# ZFS (grafana.com 24987), formerly only in registry; has its own datasource selector.
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: zfs
+spec:
+  allowCrossNamespaceImport: true
+  folder: infrastructure
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasources:
+    - datasourceName: prometheus
+      inputName: DS_PROMETHEUS
+  url: https://grafana.com/api/dashboards/24987/revisions/12/download

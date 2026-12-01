@@ -12,3 +12,12 @@ resources:
   #- ./pvc/redis.yaml
   #- ./pvc/trivy.yaml
   - ./httproute.yaml
+configMapGenerator:
+  - name: harbor-dashboards
+    files:
+      - harbor-metrics.json=./harbor-metrics.json
+      - harbor-overview.json=./harbor-overview.json
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled # ${datasource} in the dashboard JSON

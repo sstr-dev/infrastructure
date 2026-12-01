@@ -66,6 +66,12 @@ spec:
     notary:
       enabled: false
 
+    # Prometheus metrics (core/registry/jobservice + exporter) -> agent -> main (dashboard "Harbor", datasource prometheus-registry)
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+
     nginx:
       podAnnotations:
         secret.reloader.stakater.com/reload: tls.harbor

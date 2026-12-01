@@ -1,4 +1,9 @@
 ---
+# Harbor dashboards, vendored with a datasource selector (scripts/grafana-dashboard-vendor.py):
+# choose prometheus-registry (Harbor in the registry cluster) or prometheus-main.
+# - harbor-metrics: official goharbor/harbor contrib/grafana-dashboard/metrics-example.json @6e2b79a6 (operations)
+#     --ds-uid prometheus --ds-uid iRBnfkZhQ --ds-uid Prometheus
+# - harbor-overview: grafana.com 25745 rev 1 (projects, storage/quota, artifacts, pulls)
 # yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard
@@ -9,7 +14,20 @@ spec:
   instanceSelector:
     matchLabels:
       dashboards: grafana
-  datasources:
-    - datasourceName: prometheus
-      inputName: DS_PROMETHEUS
-  url: https://grafana.com/api/dashboards/16003/revisions/2/download
+  configMapRef:
+    name: harbor-dashboards
+    key: harbor-metrics.json
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: harbor-overview
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  configMapRef:
+    name: harbor-dashboards
+    key: harbor-overview.json

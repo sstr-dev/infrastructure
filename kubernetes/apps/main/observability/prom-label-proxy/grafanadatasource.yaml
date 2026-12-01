@@ -42,3 +42,24 @@ spec:
       httpHeaderName1: X-Cluster
     secureJsonData:
       httpHeaderValue1: test
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: prometheus-registry
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasource:
+    uid: prometheus-registry
+    type: prometheus
+    name: prometheus-registry
+    access: proxy
+    url: http://prom-label-proxy.observability.svc.cluster.local:8080
+    jsonData:
+      prometheusType: Prometheus
+      httpHeaderName1: X-Cluster
+    secureJsonData:
+      httpHeaderValue1: registry

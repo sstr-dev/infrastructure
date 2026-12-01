@@ -11,6 +11,9 @@ configMapGenerator:
   - name: flux-metrics-configmap
     files:
       - flux-metrics.yaml=./resources/flux-metrics.yaml
+  - name: kubernetes-overview-dashboard
+    files:
+      - kubernetes-overview.json=./resources/kubernetes-overview.json
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

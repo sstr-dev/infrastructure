@@ -1,4 +1,6 @@
 ---
+# Vendored grafana.com 17457 rev 6 with a datasource selector (scripts/grafana-dashboard-vendor.py),
+# so the per-cluster datasources prometheus-<cluster> can be chosen in main's Grafana.
 # yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard
@@ -9,7 +11,6 @@ spec:
   instanceSelector:
     matchLabels:
       dashboards: grafana
-  datasources:
-    - datasourceName: prometheus
-      inputName: DS_PROMETHEUS
-  url: https://grafana.com/api/dashboards/17457/revisions/6/download
+  configMapRef:
+    name: cloudflare-tunnel-dashboard
+    key: grafanadashboard.json

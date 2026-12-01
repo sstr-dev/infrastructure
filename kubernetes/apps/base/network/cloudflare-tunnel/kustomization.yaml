@@ -7,9 +7,14 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   #- ./networkpolicy.yaml
-#configMapGenerator:
+configMapGenerator:
+  - name: cloudflare-tunnel-dashboard
+    files:
+      - grafanadashboard.json=./resources/grafanadashboard.json
 #  - name: cloudflare-tunnel-configmap
 #    files:
 #      - config.yaml=./resources/config.yaml
 generatorOptions:
   disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled # ${datasource} in the dashboard JSON
