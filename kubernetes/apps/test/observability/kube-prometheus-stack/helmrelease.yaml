@@ -44,8 +44,20 @@ spec:
           component: kube-apiserver # etcd runs on control plane nodes
     kubeProxy:
       enabled: false
+    kubelet:
+      serviceMonitor:
+        # cAdvisor exposes own timestamps that are out of order -> agent WAL drops them
+        # (PrometheusOutOfOrderTimestamps); use scrape time instead.
+        honorTimestamps: false
+        trackTimestampsStaleness: false # otherwise the chart forces honorTimestamps=true for cAdvisor
     prometheus:
       agentMode: true
+      serviceMonitor:
+        metricRelabelings:
+          # agent has no Alertmanager by design -> avoid PrometheusNotConnectedToAlertmanagers in main
+          - action: drop
+            sourceLabels: ["__name__"]
+            regex: prometheus_notifications_.*
       prometheusSpec:
         externalLabels:
           cluster: ${CLUSTER}
