@@ -90,12 +90,17 @@ spec:
   selector:
     secret:
       name: hrz01-ingest-ca
-  # The source is type kubernetes.io/tls (would require tls.crt/tls.key in the target) -> render an Opaque secret with ONLY ca.crt.
+  # Source is type kubernetes.io/tls: template type Opaque (else the target needs tls.crt/tls.key) + push ONLY the key ca.crt.
+  # A whole-secret match pushes all source keys (incl. tls.key) even with a template/mergePolicy Replace (tested 2026-12-01).
   template:
     type: Opaque
     engineVersion: v2
-    mergePolicy: Replace # default Merge would also push tls.crt/tls.key of the source
+    mergePolicy: Replace
     data:
       ca.crt: '{{ index . "ca.crt" }}'
   data:
-    - match: {remoteRef: {remoteKey: ingest-ca}} # whole (templated) secret
+    - match:
+        secretKey: ca.crt
+        remoteRef:
+          remoteKey: ingest-ca
+          property: ca.crt
