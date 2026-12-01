@@ -94,6 +94,7 @@ spec:
   template:
     type: Opaque
     engineVersion: v2
+    mergePolicy: Replace # default Merge would also push tls.crt/tls.key of the source
     data:
       ca.crt: '{{ index . "ca.crt" }}'
   data:
