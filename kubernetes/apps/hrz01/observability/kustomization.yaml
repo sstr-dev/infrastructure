@@ -1,11 +1,16 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Secrets ingest-remote-write + ingest-ca are pushed from main (apps/base/hrz01-sync/observability.yaml) -> push target component.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: observability
 components:
-  - ../../../components/common/hrz01
+  - ../../../components/common/hrz01-nosops
+  - ../../../vars/hrz01/cluster
+  - ../../../components/eso-push-target
 replacements:
   - path: ../../../components/replacements/ks.yaml
 resources:
   - ./prometheus-operator-crds.yaml
+  - ./kube-prometheus-stack.yaml
+  - ./grafana.yaml

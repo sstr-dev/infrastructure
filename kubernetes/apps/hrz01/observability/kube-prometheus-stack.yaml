@@ -1,0 +1,24 @@
+---
+# Prometheus agent -> remote_write to main (central monitoring phase 2).
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kube-prometheus-stack
+spec:
+  dependsOn:
+    - name: prometheus-operator-crds
+  interval: 1h
+  path: ./kubernetes/apps/hrz01/observability/kube-prometheus-stack
+  postBuild:
+    substitute:
+      APP: kube-prometheus-stack
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false

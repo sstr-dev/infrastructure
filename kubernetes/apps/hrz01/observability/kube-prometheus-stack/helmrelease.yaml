@@ -1,0 +1,133 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/source.toolkit.fluxcd.io/ocirepository_v1beta2.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kube-prometheus-stack
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 93.4.1
+  url: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
+---
+# hrz01 = Prometheus AGENT: scrapes locally, remote_write to main (https://ingest.main.lokis-casa.internal, via IPsec;
+# name resolved by an OPNsense Unbound host override). No local TSDB/rules/Alertmanager/Grafana: alerts + dashboards
+# live centrally in main (label cluster=hrz01). Token + CA are pushed from main (apps/base/hrz01-sync/observability.yaml).
+# yaml-language-server: $schema=https://schemas.sstr.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-prometheus-stack
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: kube-prometheus-stack
+  interval: 1h
+  valuesFrom:
+    - kind: ConfigMap
+      name: flux-metrics-configmap
+      valuesKey: flux-metrics.yaml
+  values:
+    cleanPrometheusOperatorObjectNames: true
+    crds:
+      enabled: false # CRDs come from Kustomization prometheus-operator-crds
+    alertmanager:
+      enabled: false
+    defaultRules:
+      create: false # evaluated centrally in main
+    grafana:
+      enabled: false
+      forceDeployDashboards: false
+    kubeEtcd:
+      service:
+        selector:
+          component: kube-apiserver # etcd runs on control plane nodes
+    kubeProxy:
+      enabled: false
+    kubelet:
+      serviceMonitor:
+        # cAdvisor exposes own timestamps that are out of order -> agent WAL drops them
+        # (PrometheusOutOfOrderTimestamps); use scrape time instead.
+        honorTimestamps: false
+        trackTimestampsStaleness: false # otherwise the chart forces honorTimestamps=true for cAdvisor
+    prometheus:
+      agentMode: true
+      serviceMonitor:
+        metricRelabelings:
+          # agent has no Alertmanager by design -> avoid PrometheusNotConnectedToAlertmanagers in main
+          - action: drop
+            sourceLabels: ["__name__"]
+            regex: prometheus_notifications_.*
+      prometheusSpec:
+        externalLabels:
+          cluster: ${CLUSTER}
+        remoteWrite:
+          - url: https://ingest.main.lokis-casa.internal/api/v1/write
+            authorization:
+              type: Bearer
+              credentials:
+                name: ingest-remote-write
+                key: token
+            tlsConfig:
+              ca:
+                secret:
+                  name: ingest-ca
+                  key: ca.crt
+            queueConfig:
+              maxBackoff: 30s
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 64535
+          runAsGroup: 64535
+          fsGroup: 64535
+        podMonitorSelectorNilUsesHelmValues: false
+        probeSelectorNilUsesHelmValues: false
+        scrapeConfigSelectorNilUsesHelmValues: false
+        serviceMonitorSelectorNilUsesHelmValues: false
+        # WAL buffer only (survives a few hours of ingest outage)
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: ${STORAGECLASS}
+              resources:
+                requests:
+                  storage: 2Gi
+    prometheusOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          memory: 384Mi
+    prometheus-node-exporter:
+      fullnameOverride: node-exporter
+      prometheus:
+        monitor:
+          enabled: true
+          relabelings:
+            - action: replace
+              regex: (.*)
+              replacement: $1
+              sourceLabels:
+                - "__meta_kubernetes_pod_node_name"
+              targetLabel: kubernetes_node
+            - action: drop
+              regex: /var/lib/kubelet/pods.+
+              sourceLabels:
+                - "mountpoint"
+            - action: labeldrop
+              regex: (pod)
+    kube-state-metrics:
+      fullnameOverride: kube-state-metrics
+      metricLabelsAllowlist:
+        - pods=[*]
+        - deployments=[*]

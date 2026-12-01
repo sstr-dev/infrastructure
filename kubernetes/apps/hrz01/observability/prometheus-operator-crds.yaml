@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-# hrz01 has no monitoring stack (yet): only the CRDs, so that ServiceMonitor/PrometheusRule of the base apps are accepted.
+# CRDs separately (kube-prometheus-stack agent has crds.enabled=false), also needed by ServiceMonitor/PrometheusRule of the base apps.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:

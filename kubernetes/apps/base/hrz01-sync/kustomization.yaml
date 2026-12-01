@@ -12,3 +12,4 @@ resources:
   - ./flux-webhook.yaml
   - ./kopiur-system.yaml
   - ./network.yaml
+  - ./observability.yaml
