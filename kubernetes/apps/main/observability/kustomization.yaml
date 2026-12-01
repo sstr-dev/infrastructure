@@ -17,6 +17,7 @@ resources:
   - ./kromgo.yaml
 
   - ./kube-prometheus-stack.yaml
+  - ./ingest.yaml
 
   - ./grafanadashboards.yaml
 

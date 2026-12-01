@@ -57,9 +57,18 @@ spec:
               resources:
                 requests:
                   storage: 1Gi
+    # Central Prometheus (main) also holds remote_write data of other clusters (label cluster=test|hrz01):
+    # aggregate default rules per cluster instead of mixing them.
+    defaultRules:
+      additionalAggregationLabels: ["cluster"]
     grafana:
       enabled: false
       forceDeployDashboards: true
+      sidecar:
+        dashboards:
+          multicluster:
+            global:
+              enabled: true # cluster variable in the bundled dashboards
       operator:
         dashboardsConfigMapRefEnabled: true
         folder: observability
@@ -178,6 +187,17 @@ spec:
       prometheusSpec:
         externalLabels:
           cluster: ${CLUSTER}
+        # Receives remote_write from the agents of other clusters (only via network/envoy-ingest + API key).
+        enableRemoteWriteReceiver: true
+        # externalLabels are only added when data leaves Prometheus -> label own series locally as well,
+        # so main and remote clusters can be told apart in queries/dashboards/rules.
+        scrapeClasses:
+          - name: cluster-label
+            default: true
+            relabelings:
+              - action: replace
+                targetLabel: cluster
+                replacement: ${CLUSTER}
         externalUrl: ${SUBDOMAIN}.${DOMAIN}
         resources:
           requests:

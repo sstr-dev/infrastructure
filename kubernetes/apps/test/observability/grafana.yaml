@@ -1,4 +1,7 @@
 ---
+# Only the grafana-operator (CRDs for the GrafanaDashboard objects shipped by base apps).
+# No Grafana instance in test anymore: dashboards are in main's Grafana (variable cluster=test),
+# data comes via the Prometheus agent -> remote_write to main.
 # yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -11,32 +14,6 @@ spec:
   postBuild:
     substitute:
       CLUSTER: ${CLUSTER}
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
-  wait: false
----
-# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: grafana-instance
-spec:
-  dependsOn:
-    - name: grafana
-  interval: 1h
-  path: ./kubernetes/apps/base/observability/grafana/instance-minimal
-  postBuild:
-    substitute:
-      CLUSTER: ${CLUSTER}
-      GATUS_SUBDOMAIN: grafana
-    substituteFrom:
-      - kind: ConfigMap
-        name: cluster-settings
-      - kind: Secret
-        name: cluster-secrets
-  prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system

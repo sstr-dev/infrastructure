@@ -12,5 +12,5 @@ resources:
   - ./kube-prometheus-stack.yaml
   - ./grafana.yaml
   - ./keda.yaml
-  - ./silence-operator.yaml
+  # silence-operator: no Alertmanager in test anymore (agent) -> silences live in main
 

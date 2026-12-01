@@ -1,0 +1,31 @@
+---
+# Ingest gateway: the only endpoint other clusters (test, hrz01) push to.
+# Separate LB IP so firewall rules (hrz01 -> home) can target exactly this /32:443 and
+# never reach envoy-internal (all internal apps). Routes + auth live in observability/ingest.
+# No external-dns target annotation -> external-dns creates an A record to the LB IP.
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/gateway_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-ingest
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    labels:
+      network.l2.cilium/segment: servers
+    annotations:
+      lbipam.cilium.io/ips: ${SVC_GATEWAY_INGEST}
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: cluster-internal-production-tls

@@ -1,0 +1,35 @@
+---
+# CA for the TLS check against ingest.main.lokis-casa.internal (main's internal CA = test's ca-internal-cluster-issuer):
+# a throwaway cert from the same issuer carries the root as ca.crt -> no CA file in the repo.
+# yaml-language-server: $schema=https://schemas.sstr.dev/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ingest-ca
+spec:
+  secretName: ingest-ca
+  issuerRef:
+    name: ca-internal-cluster-issuer
+    kind: ClusterIssuer
+  commonName: ingest-client.${CLUSTER}.lokis-casa.internal
+  dnsNames: ["ingest-client.${CLUSTER}.lokis-casa.internal"]
+  usages: ["client auth"]
+---
+# API key for envoy-ingest in main (Vault ${CLUSTER}/ingest INGEST_TOKEN = Vault main/ingest TEST_TOKEN).
+# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: &name ingest-remote-write
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault-backend
+  target:
+    name: *name
+    template:
+      data:
+        token: "{{ .INGEST_TOKEN }}"
+  dataFrom:
+    - extract:
+        key: ${CLUSTER}/ingest

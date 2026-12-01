@@ -1,0 +1,21 @@
+---
+# Clients send "Authorization: Bearer <key>" (Prometheus remote_write `authorization.credentials`).
+# Envoy api_key_auth reads the Authorization header; sanitize removes the key before it reaches Prometheus.
+# The matched client id is forwarded as x-ingest-client (for logs / later label enforcement).
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: ingest-prometheus
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: ingest-prometheus
+  apiKeyAuth:
+    credentialRefs:
+      - name: ingest-api-keys
+    extractFrom:
+      - headers: ["Authorization"]
+    forwardClientIDHeader: x-ingest-client
+    sanitize: true

@@ -1,0 +1,19 @@
+---
+# Dead man's switch per pushing cluster: no samples for 10 min = agent, network/tunnel or ingest down.
+# yaml-language-server: $schema=https://schemas.sstr.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ingest-remote-clusters
+spec:
+  groups:
+    - name: ingest-remote-clusters
+      rules:
+        - alert: RemoteClusterMetricsMissing
+          expr: absent_over_time(up{cluster="test"}[10m])
+          for: 5m
+          labels:
+            severity: warning
+            cluster: test
+          annotations:
+            summary: No metrics from cluster test for 10m (agent, network or envoy-ingest down)
