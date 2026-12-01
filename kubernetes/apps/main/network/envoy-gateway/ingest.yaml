@@ -15,6 +15,10 @@ spec:
       network.l2.cilium/segment: servers
     annotations:
       lbipam.cilium.io/ips: ${SVC_GATEWAY_INGEST}
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: envoy-ingest
   listeners:
     - name: https
       protocol: HTTPS
@@ -29,3 +33,20 @@ spec:
         certificateRefs:
           - kind: Secret
             name: cluster-internal-production-tls
+---
+# Same as EnvoyProxy envoy (GatewayClass), only the service traffic policy differs.
+# Local: with Cluster + Cilium DSR (bpf-lb-mode dsr) the backend node answers past the L2-announcing node -> asymmetric;
+# the SYN-ACK to hrz01 (IPsec) never arrived (cp01 ct: TxFlags SYN, RxFlags 0; wk01/wk02 sent SYN-ACK direct, 2026-12-01).
+# Cilium >= 1.20.2 gives the L2 lease only to nodes with a local endpoint (cilium#27800) -> Local works with L2 (same as hrz01).
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.envoyproxy.io/envoyproxy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: envoy-ingest
+spec:
+  mergeType: StrategicMerge # merged onto the GatewayClass EnvoyProxy "envoy"
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        externalTrafficPolicy: Local
