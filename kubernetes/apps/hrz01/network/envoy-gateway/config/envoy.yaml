@@ -25,12 +25,12 @@ spec:
             limits:
               memory: 2Gi
       envoyService:
-        # use Cluster for L2, Local for L3
-        #
-        # Cilium's L2 announce doesn't support Local, since it announces on a
-        # different node than the pod is running on
-        # https://github.com/cilium/cilium/issues/27800
-        externalTrafficPolicy: Cluster
+        # hrz01: Local. Cilium >= 1.20.2 hands the L2 lease only to nodes with a
+        # local endpoint (cilium#27800 / PR #46399). Cluster + DSR sends the reply
+        # past the announcing node -> asymmetric flow -> Proxmox
+        # PVEFW-FORWARD "ctstate INVALID DROP" drops the ACKs.
+        # Local = no node hop, symmetric, client IP preserved.
+        externalTrafficPolicy: Local
   shutdown:
     drainTimeout: 180s
   telemetry:
