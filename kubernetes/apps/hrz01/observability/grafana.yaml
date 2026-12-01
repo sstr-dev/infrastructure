@@ -1,6 +1,6 @@
 ---
 # Only the grafana-operator (CRDs for the GrafanaDashboard objects shipped by base apps).
-# No Grafana instance in test anymore: dashboards are in main's Grafana (variable cluster=test),
+# No Grafana instance in hrz01: dashboards are in main's Grafana (datasource prometheus-hrz01),
 # data comes via the Prometheus agent -> remote_write to main.
 # yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1

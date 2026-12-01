@@ -90,9 +90,11 @@ spec:
   selector:
     secret:
       name: hrz01-ingest-ca
+  # The source is type kubernetes.io/tls (would require tls.crt/tls.key in the target) -> render an Opaque secret with ONLY ca.crt.
+  template:
+    type: Opaque
+    engineVersion: v2
+    data:
+      ca.crt: '{{ index . "ca.crt" }}'
   data:
-    - match:
-        secretKey: ca.crt
-        remoteRef:
-          remoteKey: ingest-ca
-          property: ca.crt
+    - match: {remoteRef: {remoteKey: ingest-ca}} # whole (templated) secret

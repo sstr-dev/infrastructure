@@ -19,6 +19,6 @@ spec:
       metadata:
         serverAddress: http://prometheus-operated.observability.svc.cluster.local:9090
         metricName: probe_success
-        query: max_over_time(probe_success{instance=~".+:2049"}[1m])
+        query: max_over_time(probe_success{cluster="main", instance=~".+:2049"}[1m]) # main Prometheus also holds remote clusters
         threshold: "1"
         ignoreNullValues: "0"
