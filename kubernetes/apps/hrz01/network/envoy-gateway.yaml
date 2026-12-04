@@ -31,7 +31,7 @@ spec:
   path: ./kubernetes/apps/hrz01/network/envoy-gateway/config
   postBuild:
     substitute:
-      REPLICAS: "1"
+      REPLICAS: "2"
       SVC_GATEWAY_EXTERNAL: 192.168.7.45
       SVC_GATEWAY_INTERNAL: 192.168.7.46
   prune: true
