@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# hrz01 overlay of base/external-secrets, part 2: ClusterSecretStore vault-backend.
+# VAULT_SERVER = https://ingest.main.lokis-casa.internal (envoy-ingest -> main Vault, user cl-hrz01, read-only kv/hrz01/*)
+# -> caProvider ingest-ca; ingest-ca + vault-cluster-creds are pushed from main (apps/base/hrz01-sync/external-secrets.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/external-secrets/clustersecretstore.yaml
+patches:
+  - patch: |-
+      - op: add
+        path: /spec/provider/vault/caProvider
+        value:
+          type: Secret
+          name: ingest-ca
+          key: ca.crt
+          namespace: external-secrets
+    target:
+      kind: ClusterSecretStore
+      name: vault-backend

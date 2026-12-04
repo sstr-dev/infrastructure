@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# hrz01 overlay of base/external-secrets, part 1: controller only (HelmRelease + OCIRepository).
+# The ClusterSecretStore lives in ../store (own Flux KS with dependsOn): hrz01's bootstrap does NOT install the ESO CRDs,
+# a store in the same KS would fail the dry-run ("no matches for kind") and block the HelmRelease too.
+# No Grafana instance in hrz01 -> drop the GrafanaDashboard.
+# Patches live HERE, not in the Flux Kustomization: clusters/hrz01/apps.yaml replaces spec.patches of every child KS.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../base/external-secrets
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: external-secrets.io/v1
+      kind: ClusterSecretStore
+      metadata:
+        name: not-used
+    target:
+      kind: ClusterSecretStore
+  - patch: |-
+      $patch: delete
+      apiVersion: grafana.integreatly.org/v1beta1
+      kind: GrafanaDashboard
+      metadata:
+        name: not-used
+    target:
+      kind: GrafanaDashboard

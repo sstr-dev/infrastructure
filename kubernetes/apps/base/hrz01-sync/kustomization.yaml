@@ -9,6 +9,7 @@ kind: Kustomization
 resources:
   - ./access.yaml
   - ./cert-manager.yaml
+  - ./external-secrets.yaml
   - ./flux-webhook.yaml
   - ./kopiur-system.yaml
   - ./network.yaml
