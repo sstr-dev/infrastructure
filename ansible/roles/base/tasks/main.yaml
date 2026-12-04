@@ -1,0 +1,131 @@
+---
+- name: Base | facts
+  ansible.builtin.setup:
+    gather_subset: [min]
+  when: ansible_facts.os_family is not defined
+
+- name: Base | only Debian family
+  ansible.builtin.assert:
+    that: ansible_facts.os_family == 'Debian'
+    quiet: true
+
+# --------------------------------------------------------------- apt
+- name: Base | no recommends/suggests
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/02-norecommends
+    content: |
+      APT::Install-Recommends "false";
+      APT::Install-Suggests "false";
+    owner: root
+    group: root
+    mode: "0644"
+  when: base_apt_no_recommends
+
+- name: Base | packages
+  ansible.builtin.apt:
+    name: "{{ base_packages + base_packages_extra }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Base | unattended-upgrades config
+  ansible.builtin.template:
+    src: unattended.j2
+    dest: /etc/apt/apt.conf.d/52-base-unattended
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Base | unattended-upgrades service
+  ansible.builtin.systemd_service:
+    name: unattended-upgrades
+    enabled: true
+    state: started
+
+- name: Base | full upgrade (only with --tags upgrade)
+  ansible.builtin.apt:
+    upgrade: dist
+    update_cache: true
+    autoclean: true
+    autoremove: true
+  tags: [never, upgrade]
+
+# --------------------------------------------------------------- time, journald
+- name: Base | current timezone
+  ansible.builtin.command: timedatectl show --property=Timezone --value
+  register: _base_tz
+  changed_when: false
+  check_mode: false
+
+- name: Base | set timezone
+  ansible.builtin.command: timedatectl set-timezone {{ base_timezone }}
+  changed_when: true
+  when: _base_tz.stdout != base_timezone
+
+- name: Base | NTP synchronization enabled
+  ansible.builtin.command: timedatectl show --property=NTP --value
+  register: _base_ntp
+  changed_when: false
+  check_mode: false
+
+- name: Base | enable NTP (systemd-timesyncd or chrony)
+  ansible.builtin.command: timedatectl set-ntp true
+  register: _base_set_ntp
+  changed_when: _base_set_ntp.rc == 0
+  failed_when: false # LXC containers can't set NTP (host clock)
+  when: _base_ntp.stdout != 'yes'
+
+- name: Base | journald drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Base | journald size limit
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/10-base.conf
+    content: |
+      [Journal]
+      SystemMaxUse={{ base_journald_max_use }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald
+
+# --------------------------------------------------------------- ssh
+- name: Base | authorized keys (additive)
+  ansible.builtin.lineinfile:
+    path: "{{ '/root' if item.0.key == 'root' else '/home/' ~ item.0.key }}/.ssh/authorized_keys"
+    line: "{{ item.1 }}"
+    create: true
+    owner: "{{ item.0.key }}"
+    mode: "0600"
+  loop: "{{ base_ssh_authorized_keys | dict2items | subelements('value') }}"
+  loop_control:
+    label: "{{ item.0.key }}: {{ item.1.split()[-1] }}"
+
+- name: Base | sshd hardening drop-in
+  when: base_ssh_harden
+  block:
+    - name: Base | sshd includes sshd_config.d
+      ansible.builtin.command: grep -Eq '^Include /etc/ssh/sshd_config.d/\*\.conf' /etc/ssh/sshd_config
+      changed_when: false
+      check_mode: false
+
+    - name: Base | sshd drop-in (validated)
+      ansible.builtin.template:
+        src: sshd-base.conf.j2
+        dest: /etc/ssh/sshd_config.d/10-base.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s -h /etc/ssh/ssh_host_ed25519_key # drop-in syntax on its own
+      register: _base_sshd_dropin
+
+    - name: Base | full sshd config test before reload
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: _base_sshd_dropin is changed
+      notify: Reload sshd
+      when: not ansible_check_mode

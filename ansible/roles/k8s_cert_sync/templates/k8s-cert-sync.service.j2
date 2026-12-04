@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Pull TLS certificate {{ k8s_cert_sync_namespace }}/{{ k8s_cert_sync_secret }} ({{ k8s_cert_sync_name }})
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/k8s-cert-sync.sh {{ k8s_cert_sync_etc_dir }}/config

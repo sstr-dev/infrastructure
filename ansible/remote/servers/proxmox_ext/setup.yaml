@@ -1,0 +1,31 @@
+---
+# External Proxmox host (Hetzner, hv-proxmox-ext-01), reaches home only through WireGuard wg-unifi (wg-ext 10.6.1.0/28).
+# task ansible:setup:proxmox_ext:config [-- --check --diff]
+- name: External Proxmox
+  hosts: servers:&proxmox_ext
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Base
+      ansible.builtin.include_role:
+        name: base
+      vars:
+        base_unattended_origins_extra: ["origin=Proxmox"]
+
+    - name: Wazuh agent
+      ansible.builtin.include_role:
+        name: wazuh_agent
+      vars:
+        wazuh_agent_groups: [hypervisors, linux-clients]
+
+    # Port filter + drop logging on the tunnel; Wazuh rules 100320/100321 (role wazuh_manager_rules) alert on drops.
+    - name: Egress filter on wg-unifi
+      ansible.builtin.include_role:
+        name: wg_egress_filter
+      vars:
+        wg_egress_filter_interface: wg-unifi
+        wg_egress_filter_out_allow:
+          - { daddr: 10.0.60.15, proto: tcp, dports: [8007], comment: PBS }
+          - { daddr: 10.0.60.16, proto: tcp, dports: [1514], comment: Wazuh agent }
+        wg_egress_filter_in_allow:
+          - { saddrs: [10.0.10.100, 10.6.0.2, 10.6.0.3], proto: tcp, dports: [22, 8006], comment: admin }

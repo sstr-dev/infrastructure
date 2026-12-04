@@ -7,3 +7,4 @@ warn_list:
   - deprecated-command-syntax
   - experimental
   - no-changed-when
+offline: true # never install requirements into the repo during lint

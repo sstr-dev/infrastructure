@@ -1,0 +1,17 @@
+---
+# Manager (all-in-one LXC). Agents connect on TCP 1514, enroll on TCP 1515.
+wazuh_agent_manager: 10.0.60.16
+# SSH target FROM THE CONTROLLER to the manager: reads the enrollment password (only if the host is not enrolled yet)
+# and the manager version (agent must not be newer than the manager).
+wazuh_agent_manager_ssh: root@10.0.60.16
+
+# Pinned agent version (apt-mark hold). Raise together with / after the manager.
+wazuh_agent_version: "4.14.11-1"
+
+# Agent name and groups are used at ENROLLMENT only. Groups must exist on the manager (enrollment fails otherwise).
+# Existing groups: linux-clients, hypervisors, storage, network, firewalls, windows-clients
+wazuh_agent_name: "{{ hostname | default(inventory_hostname) }}"
+wazuh_agent_groups: [linux-clients]
+
+wazuh_agent_repo_url: https://packages.wazuh.com/4.x/apt/
+wazuh_agent_repo_key: https://packages.wazuh.com/key/GPG-KEY-WAZUH

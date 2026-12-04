@@ -1,0 +1,48 @@
+---
+- name: Wg egress filter | check variables
+  ansible.builtin.assert:
+    that:
+      - wg_egress_filter_out_allow | length > 0
+      - wg_egress_filter_interface is match('^[a-zA-Z0-9_-]+$')
+    fail_msg: "wg_egress_filter_out_allow is empty: that would block every new connection through the tunnel"
+    quiet: true
+
+- name: Wg egress filter | nftables installed
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+    cache_valid_time: 3600
+
+- name: Wg egress filter | WireGuard config exists
+  ansible.builtin.stat:
+    path: /etc/wireguard/{{ wg_egress_filter_interface }}.conf
+  register: _wgef_conf
+  failed_when: not _wgef_conf.stat.exists
+
+- name: Wg egress filter | ruleset (validated with nft -c)
+  ansible.builtin.template:
+    src: filter.nft.j2
+    dest: /etc/wireguard/{{ wg_egress_filter_interface }}.nft
+    owner: root
+    group: root
+    mode: "0600"
+    validate: nft -c -f %s
+  notify: wg egress filter changed
+
+# diff disabled: the WireGuard config contains the private key.
+- name: Wg egress filter | PostUp in [Interface]
+  ansible.builtin.lineinfile:
+    path: /etc/wireguard/{{ wg_egress_filter_interface }}.conf
+    regexp: '^PostUp\s*=\s*nft -f /etc/wireguard/'
+    line: "PostUp = nft -f /etc/wireguard/{{ wg_egress_filter_interface }}.nft"
+    insertafter: '^\[Interface\]'
+    backup: true
+  diff: false
+
+- name: Wg egress filter | PostDown in [Interface]
+  ansible.builtin.lineinfile:
+    path: /etc/wireguard/{{ wg_egress_filter_interface }}.conf
+    regexp: '^PostDown\s*=\s*nft delete table inet '
+    line: "PostDown = nft delete table inet {{ wg_egress_filter_table }}"
+    insertafter: '^PostUp\s*=\s*nft -f /etc/wireguard/'
+  diff: false

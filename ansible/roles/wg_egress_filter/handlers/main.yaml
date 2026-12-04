@@ -1,0 +1,15 @@
+---
+- name: Wg egress filter | check interface
+  ansible.builtin.command: ip link show {{ wg_egress_filter_interface }}
+  register: _wgef_link
+  changed_when: false
+  failed_when: false
+  listen: wg egress filter changed
+
+# Live reload only if the tunnel is up; otherwise PostUp loads it on the next wg-quick up.
+# No tunnel restart: a failed restart would cut the only management path (lesson 2026-11-28).
+- name: Wg egress filter | load ruleset
+  ansible.builtin.command: nft -f /etc/wireguard/{{ wg_egress_filter_interface }}.nft
+  changed_when: true
+  when: _wgef_link.rc == 0
+  listen: wg egress filter changed

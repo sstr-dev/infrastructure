@@ -1,0 +1,27 @@
+---
+# Instance name: paths, units and log tag (k8s-cert-sync-<name>). One role call = one certificate.
+k8s_cert_sync_name: ""
+
+# Source: cluster + secret (kubernetes.io/tls). The token secret belongs to a read-only SA with `get` on exactly this secret.
+k8s_cert_sync_kube_context: ""          # context in the repo direnv KUBECONFIG (controller side)
+k8s_cert_sync_api: ""                   # API URL as reachable FROM THE HOST (e.g. https://192.168.7.40:6443)
+k8s_cert_sync_namespace: ""
+k8s_cert_sync_secret: ""
+k8s_cert_sync_token_secret: ""          # same namespace
+
+# Names the cert must cover; the sync aborts otherwise (empty = no check).
+k8s_cert_sync_hostnames: []
+k8s_cert_sync_min_valid_seconds: 604800   # refuse certs that expire within 7 days
+
+k8s_cert_sync_etc_dir: "/etc/k8s-cert-sync/{{ k8s_cert_sync_name }}"
+k8s_cert_sync_dest_dir: "/etc/ssl/k8s-cert-sync/{{ k8s_cert_sync_name }}"   # fullchain.pem, privkey.pem, combined.pem
+k8s_cert_sync_timer_calendar: "*-*-* 00/6:17:00"
+
+# Consumers. Links: {path, src: fullchain.pem|privkey.pem|combined.pem, requires: <file that must exist, optional>}
+#   k8s_cert_sync_link: true  -> originals backed up once as *.orig, then symlinked to dest_dir/<src>
+#   k8s_cert_sync_link: false -> our symlinks are replaced by *.orig again (rollback)
+k8s_cert_sync_links: []
+k8s_cert_sync_link: false
+# Run after a cert change (by the timer script) and by the role after linking/rollback.
+# Only active if k8s_cert_sync_link is true or there are no links (consumers read dest_dir directly).
+k8s_cert_sync_reload_cmds: []

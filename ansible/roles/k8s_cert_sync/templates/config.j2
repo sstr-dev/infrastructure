@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+NAME="{{ k8s_cert_sync_name }}"
+API="{{ k8s_cert_sync_api }}"
+NAMESPACE="{{ k8s_cert_sync_namespace }}"
+SECRET="{{ k8s_cert_sync_secret }}"
+TOKEN_FILE="{{ k8s_cert_sync_etc_dir }}/token"
+CA_FILE="{{ k8s_cert_sync_etc_dir }}/ca.crt"
+DEST_DIR="{{ k8s_cert_sync_dest_dir }}"
+HOSTNAMES="{{ k8s_cert_sync_hostnames | join(' ') }}"
+MIN_VALID_SECONDS={{ k8s_cert_sync_min_valid_seconds }}
+RELOAD_CMDS="
+{% if _k8s_cert_sync_reload_active %}
+{% for cmd in k8s_cert_sync_reload_cmds %}
+{{ cmd }}
+{% endfor %}
+{% endif %}
+"

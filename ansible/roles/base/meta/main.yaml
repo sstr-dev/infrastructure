@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  author: sstr-dev
+  description: Debian/Ubuntu baseline (packages, apt, unattended security upgrades, journald, time, SSH hardening)
+  license: MIT
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions: [all]
+    - name: Ubuntu
+      versions: [all]
+dependencies: []

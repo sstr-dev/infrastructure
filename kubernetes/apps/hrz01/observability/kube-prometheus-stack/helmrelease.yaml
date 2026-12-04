@@ -81,9 +81,9 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 128Mi
+            memory: 384Mi # real usage 420-470Mi (2026-12-04)
           limits:
-            memory: 512Mi
+            memory: 768Mi # 512Mi -> OOMKilled on hrz01
         securityContext:
           runAsNonRoot: true
           runAsUser: 64535

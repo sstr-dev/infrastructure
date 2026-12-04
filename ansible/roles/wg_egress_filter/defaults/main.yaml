@@ -1,0 +1,16 @@
+---
+# Filters ONLY traffic on this WireGuard interface (other interfaces, VMs, PVE firewall unaffected).
+wg_egress_filter_interface: wg-unifi
+wg_egress_filter_table: wgext
+wg_egress_filter_log_prefix: WGEXT # -> "WGEXT-DROP-OUT: " / "WGEXT-DROP-IN: " in the kernel log (Wazuh rules)
+wg_egress_filter_log_rate: 6/minute
+
+# Outgoing through the tunnel: everything else is logged + dropped.
+wg_egress_filter_out_allow: []
+#  - { daddr: 10.0.60.15, proto: tcp, dports: [8007], comment: PBS }
+# Incoming through the tunnel (new connections): everything else is logged + dropped.
+wg_egress_filter_in_allow: []
+#  - { saddrs: [10.0.10.100], proto: tcp, dports: [22, 8006], comment: admin }
+
+# Allow ICMP echo-request out (ping to allowed destinations would otherwise trigger the alarm).
+wg_egress_filter_allow_ping: false

@@ -1,0 +1,8 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+tasks:
+  config:
+    desc: Configure external Proxmox (Wazuh agent, wg-unifi egress filter)
+    cmds:
+      - "{{.VIRTUAL_ENV}}/bin/ansible-playbook --inventory {{.ANSIBLE_INVENTORY_FILE}} {{ .ROOT_DIR }}/ansible/remote/servers/proxmox_ext/setup.yaml {{.CLI_ARGS}}"

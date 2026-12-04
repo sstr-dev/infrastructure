@@ -1,0 +1,177 @@
+---
+- name: Wazuh agent | check variables
+  ansible.builtin.assert:
+    that:
+      - wazuh_agent_name | length > 0
+      - wazuh_agent_groups | length > 0
+      - wazuh_agent_version is match('^\d+\.\d+\.\d+-\d+$')
+    quiet: true
+
+# --------------------------------------------------------------- state on the host
+- name: Wazuh agent | installed version
+  ansible.builtin.command: dpkg-query -W -f=${Version} wazuh-agent
+  register: _wazuh_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Wazuh agent | enrollment state (client.keys)
+  ansible.builtin.stat:
+    path: /var/ossec/etc/client.keys
+  register: _wazuh_client_keys
+
+- name: Wazuh agent | derived facts
+  ansible.builtin.set_fact:
+    _wazuh_is_installed: "{{ _wazuh_installed.rc == 0 and _wazuh_installed.stdout | length > 0 }}"
+    _wazuh_is_enrolled: "{{ _wazuh_client_keys.stat.exists and _wazuh_client_keys.stat.size > 0 }}"
+
+# --------------------------------------------------------------- manager side (controller -> manager via SSH)
+- name: Wazuh agent | manager version
+  ansible.builtin.command:
+    argv: [ssh, -o, BatchMode=yes, "{{ wazuh_agent_manager_ssh }}", /var/ossec/bin/wazuh-control, info, -v]
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false
+  register: _wazuh_manager_version
+
+- name: Wazuh agent | agent must not be newer than the manager
+  ansible.builtin.assert:
+    that:
+      - wazuh_agent_version.split('-')[0] is version(_wazuh_manager_version.stdout | trim | regex_replace('^v', ''), '<=')
+    fail_msg: >-
+      wazuh_agent_version {{ wazuh_agent_version }} is newer than the manager
+      ({{ _wazuh_manager_version.stdout | trim }}), upgrade the manager first
+    quiet: true
+
+- name: Wazuh agent | read enrollment password (controller, only for new agents)
+  ansible.builtin.command:
+    argv: [ssh, -o, BatchMode=yes, "{{ wazuh_agent_manager_ssh }}", cat, /var/ossec/etc/authd.pass]
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false
+  register: _wazuh_authd_pass
+  no_log: true
+  when: not _wazuh_is_enrolled
+
+# --------------------------------------------------------------- repository
+- name: Wazuh agent | dependencies (gpg is missing on minimal Debian/PBS)
+  ansible.builtin.apt:
+    name: [gnupg, curl, apt-transport-https]
+    state: present
+    cache_valid_time: 3600
+
+- name: Wazuh agent | remove manually created repo definition (conflicting Signed-By otherwise)
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/wazuh.list
+    state: absent
+  register: _wazuh_old_list
+
+- name: Wazuh agent | repository
+  ansible.builtin.deb822_repository:
+    name: wazuh
+    types: deb
+    uris: "{{ wazuh_agent_repo_url }}"
+    suites: stable
+    components: main
+    signed_by: "{{ wazuh_agent_repo_key }}"
+  register: _wazuh_repo
+
+- name: Wazuh agent | apt update after repo change
+  ansible.builtin.apt:
+    update_cache: true
+  when: _wazuh_repo is changed or _wazuh_old_list is changed
+
+# --------------------------------------------------------------- install / upgrade
+- name: Wazuh agent | release hold for install/upgrade
+  ansible.builtin.dpkg_selections:
+    name: wazuh-agent
+    selection: install
+  when: _wazuh_installed.stdout | default('') != wazuh_agent_version
+
+- name: Wazuh agent | install and enroll (new agent)
+  ansible.builtin.apt:
+    name: "wazuh-agent={{ wazuh_agent_version }}"
+    state: present
+    allow_downgrade: false
+  environment:
+    WAZUH_MANAGER: "{{ wazuh_agent_manager }}"
+    WAZUH_AGENT_NAME: "{{ wazuh_agent_name }}"
+    WAZUH_AGENT_GROUP: "{{ wazuh_agent_groups | join(',') }}"
+    WAZUH_REGISTRATION_PASSWORD: "{{ _wazuh_authd_pass.stdout | default('') | trim }}"
+  when: not _wazuh_is_installed
+  no_log: true
+
+- name: Wazuh agent | upgrade to the pinned version (existing agent, config untouched)
+  ansible.builtin.apt:
+    name: "wazuh-agent={{ wazuh_agent_version }}"
+    state: present
+  when:
+    - _wazuh_is_installed
+    - _wazuh_installed.stdout != wazuh_agent_version
+
+- name: Wazuh agent | hold package
+  ansible.builtin.dpkg_selections:
+    name: wazuh-agent
+    selection: hold
+  when: not ansible_check_mode or _wazuh_is_installed
+
+- name: Wazuh agent | service enabled and running
+  ansible.builtin.systemd_service:
+    name: wazuh-agent
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode or _wazuh_is_installed
+
+# --------------------------------------------------------------- verify
+- name: Wazuh agent | wait for enrollment (client.keys)
+  ansible.builtin.wait_for:
+    path: /var/ossec/etc/client.keys
+    search_regex: '\S'
+    timeout: 90
+  when: not ansible_check_mode
+
+- name: Wazuh agent | remove enrollment password from the agent (installer writes it)
+  ansible.builtin.file:
+    path: /var/ossec/etc/authd.pass
+    state: absent
+  when: not ansible_check_mode
+
+- name: Wazuh agent | wait until connected to the manager
+  ansible.builtin.command: grep -q "^status='connected'" /var/ossec/var/run/wazuh-agentd.state
+  register: _wazuh_state
+  until: _wazuh_state.rc == 0
+  retries: 12
+  delay: 10
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Wazuh agent | agent ID
+  ansible.builtin.command: awk 'NR==1 {print $1}' /var/ossec/etc/client.keys
+  register: _wazuh_agent_id
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Wazuh agent | groups on the manager
+  ansible.builtin.command:
+    argv: [ssh, -o, BatchMode=yes, "{{ wazuh_agent_manager_ssh }}", /var/ossec/bin/agent_groups, -s, -i, "{{ _wazuh_agent_id.stdout }}"]
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  failed_when: false
+  register: _wazuh_manager_groups
+  when: not ansible_check_mode
+
+- name: Wazuh agent | warn on group mismatch (groups are only applied at enrollment)
+  ansible.builtin.debug:
+    msg: >-
+      WARN: agent {{ _wazuh_agent_id.stdout }} groups on the manager: '{{ _wazuh_manager_groups.stdout | trim }}',
+      expected {{ wazuh_agent_groups | join(',') }}. Fix on the manager:
+      /var/ossec/bin/agent_groups -a -i {{ _wazuh_agent_id.stdout }} -g <group> -q
+  when:
+    - not ansible_check_mode
+    - _wazuh_manager_groups.rc | default(1) == 0
+    - wazuh_agent_groups | reject('in', _wazuh_manager_groups.stdout) | list | length > 0

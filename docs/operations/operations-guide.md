@@ -67,6 +67,16 @@ This document provides a compact operational index for common day-two workflows 
 - List MariaDB resources:
   `task db:mariadb:clusters cluster=main`
 
+## Host Configuration (Ansible)
+
+- Install dependencies once:
+  `task ansible:deps`
+
+- Configure a host group (dry run first):
+  `task ansible:setup:ispconfig:config -- --check --diff`
+
+- Details, rules, and roles: [`host-configuration-ansible.md`](./host-configuration-ansible.md)
+
 ## Operational References
 
 - Talos task details live in [`.taskfiles/Talos/README.md`](../../.taskfiles/Talos/README.md).

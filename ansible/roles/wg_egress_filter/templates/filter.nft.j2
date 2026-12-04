@@ -1,0 +1,31 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }}
+# Loaded by wg-quick PostUp, removed by PostDown. Idempotent: declare + flush, then (re)define.
+table inet {{ wg_egress_filter_table }} {}
+flush table inet {{ wg_egress_filter_table }}
+
+table inet {{ wg_egress_filter_table }} {
+  chain out {
+    type filter hook output priority 0; policy accept;
+    oifname != "{{ wg_egress_filter_interface }}" accept
+    ct state established,related accept
+{% if wg_egress_filter_allow_ping %}
+    icmp type echo-request accept
+{% endif %}
+{% for r in wg_egress_filter_out_allow %}
+    ip daddr {{ r.daddr }} {{ r.proto | default('tcp') }} dport { {{ r.dports | join(', ') }} } accept{{ ' # ' ~ r.comment if r.comment is defined else '' }}
+{% endfor %}
+    limit rate {{ wg_egress_filter_log_rate }} log prefix "{{ wg_egress_filter_log_prefix }}-DROP-OUT: " level warn
+    drop
+  }
+  chain in {
+    type filter hook input priority 0; policy accept;
+    iifname != "{{ wg_egress_filter_interface }}" accept
+    ct state established,related accept
+{% for r in wg_egress_filter_in_allow %}
+    ip saddr { {{ r.saddrs | join(', ') }} } {{ r.proto | default('tcp') }} dport { {{ r.dports | join(', ') }} } accept{{ ' # ' ~ r.comment if r.comment is defined else '' }}
+{% endfor %}
+    limit rate {{ wg_egress_filter_log_rate }} log prefix "{{ wg_egress_filter_log_prefix }}-DROP-IN: " level warn
+    drop
+  }
+}

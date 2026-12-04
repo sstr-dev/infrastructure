@@ -1,20 +1,7 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ansible/ansible-lint/main/src/ansiblelint/schemas/requirements.json
-# Ansible galaxy requirements
-roles:
-  - name: lablabs.rke2
-    src: https://github.com/lablabs/ansible-role-rke2
-    version: 1.54.0
+# Ansible galaxy requirements (only what the playbooks/roles actually use; ansible.builtin comes with ansible-core)
 collections:
-  - name: ansible.posix
-    version: 2.2.2
-  - name: ansible.utils
-    version: 6.1.1
-  - name: community.general
-    version: 14.0.1
-    # https://github.com/ansible-collections/community.sops
+    # https://github.com/ansible-collections/community.sops (vars plugin for *.sops.yaml)
   - name: community.sops
     version: 2.5.1
-  - name: maxhoesel.pterodactyl
-    version: 6.0.0
-    # https://github.com/maxhoesel-ansible/ansible-collection-pterodactyl/tree/main

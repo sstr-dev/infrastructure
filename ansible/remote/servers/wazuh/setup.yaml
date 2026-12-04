@@ -1,0 +1,10 @@
+---
+# Wazuh all-in-one manager (LXC 10.0.60.16): repo-managed rule/decoder files.
+# task ansible:setup:wazuh:config [-- --check --diff]
+- name: Wazuh manager
+  hosts: servers:&wazuh
+  become: true
+  gather_facts: false
+  roles:
+    - base
+    - wazuh_manager_rules

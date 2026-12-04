@@ -3,4 +3,6 @@ version: "3"
 
 includes:
   proxmox: ./proxmox.yaml
-  games: ./games.yaml
+  ispconfig: ./ispconfig.yaml
+  proxmox_ext: ./proxmox_ext.yaml
+  wazuh: ./wazuh.yaml

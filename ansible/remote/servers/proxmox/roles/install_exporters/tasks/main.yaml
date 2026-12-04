@@ -11,7 +11,7 @@
     #     package_entries: '{{ packages | select() | join(" ") }}'
     #   ansible.builtin.blockinfile:
     #     path: "{{ apt_preferences_dir }}/50-node-exporter-pinning"
-    #     mode: 0644
+    #     mode: "0644"
     #     create: true
     #     block: |
     #       Package: *
@@ -66,16 +66,11 @@
       ansible.builtin.copy:
         dest: /etc/default/prometheus-node-exporter
         content: |
-          ARGS="--web.listen-address={{listening_address}}:9100"
+          ARGS="--web.listen-address={{ listening_address }}:9100"
         owner: root
         group: root
-        mode: 0644
-      register: config_file
-    - name: Restart the prometheus-node-exporter service
-      ansible.builtin.systemd:
-        name: prometheus-node-exporter
-        state: restarted
-      when: config_file.changed
+        mode: "0644"
+      notify: Restart prometheus-node-exporter
     # This is all kinds of broken on nvme-cli v2.8
     # This PR fixed compat with v2.11 and broke everything earlier:
     # https://github.com/prometheus-community/node-exporter-textfile-collector-scripts/pull/227

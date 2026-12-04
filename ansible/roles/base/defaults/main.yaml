@@ -1,0 +1,20 @@
+---
+base_timezone: Europe/Berlin
+
+base_packages: [curl, htop, jq, tree, net-tools, dnsutils, ca-certificates, unattended-upgrades]
+base_packages_extra: [] # per playbook/host, e.g. [dhcpdump]
+base_apt_no_recommends: true
+
+# unattended-upgrades: security updates by default (distro default origins), never reboots automatically.
+# Extra origins, e.g. Proxmox: ["origin=Proxmox,component=pve-no-subscription"]
+base_unattended_origins_extra: []
+base_unattended_remove_unused: true
+
+base_journald_max_use: 500M
+
+# SSH: key only. Ansible itself connects with a key, so the role can't lock itself out of key auth.
+base_ssh_harden: true
+base_ssh_permit_root_login: prohibit-password # "no" once an admin user with sudo exists
+base_ssh_authorized_keys: {} # { root: ["ssh-ed25519 AAAA... comment"] } -> added (never removes other keys)
+
+# Full dist-upgrade only on request: task ansible:setup:<group>:config -- --tags upgrade

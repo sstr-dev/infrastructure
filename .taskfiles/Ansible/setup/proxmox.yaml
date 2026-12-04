@@ -3,5 +3,6 @@
 version: "3"
 tasks:
   config:
+    desc: Configure Proxmox hosts (utilities, node-exporter, Wazuh agent)
     cmds:
       - "{{.VIRTUAL_ENV}}/bin/ansible-playbook --inventory {{.ANSIBLE_INVENTORY_FILE}} {{ .ROOT_DIR }}/ansible/remote/servers/proxmox/setup.yaml {{.CLI_ARGS}}"

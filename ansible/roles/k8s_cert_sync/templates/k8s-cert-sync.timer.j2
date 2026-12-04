@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Pull TLS certificate ({{ k8s_cert_sync_name }})
+
+[Timer]
+OnBootSec=5min
+OnCalendar={{ k8s_cert_sync_timer_calendar }}
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

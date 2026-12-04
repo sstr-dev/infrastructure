@@ -1,0 +1,14 @@
+// {{ ansible_managed }}
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "1";
+APT::Periodic::AutocleanInterval "7";
+APT::Periodic::Unattended-Upgrade "1";
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Dependencies "{{ base_unattended_remove_unused | lower }}";
+{% if base_unattended_origins_extra %}
+Unattended-Upgrade::Origins-Pattern {
+{% for o in base_unattended_origins_extra %}
+    "{{ o }}";
+{% endfor %}
+};
+{% endif %}

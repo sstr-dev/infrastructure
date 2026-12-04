@@ -1,0 +1,59 @@
+---
+# ISPConfig VM: TLS cert for Postfix/Dovecot/pure-ftpd, pulled from hrz01 (network/domain-expm2-tls).
+# task ansible:setup:ispconfig:config [-- --check --diff]
+# Host vars (inventory, not in git): ispconfig_cert_hostnames, ispconfig_cert_link (false = rollback/unlinked).
+- name: ISPConfig
+  hosts: servers:&ispconfig
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Base
+      ansible.builtin.include_role:
+        name: base
+
+    - name: Wazuh agent
+      ansible.builtin.include_role:
+        name: wazuh_agent
+      vars:
+        wazuh_agent_groups: [linux-clients] # host var wazuh_agent_name (default: hostname)
+
+    - name: TLS certificate from hrz01
+      ansible.builtin.include_role:
+        name: k8s_cert_sync
+      vars:
+        k8s_cert_sync_name: domain-expm2
+        k8s_cert_sync_kube_context: hrz01
+        k8s_cert_sync_api: https://192.168.7.40:6443 # hrz01 API VIP, VM needs a NIC in 192.168.7.0/24
+        k8s_cert_sync_namespace: network
+        k8s_cert_sync_secret: domain-expm2-tls
+        k8s_cert_sync_token_secret: isp-cert-reader-token # apps/hrz01/network/cert-reader
+        k8s_cert_sync_hostnames: "{{ ispconfig_cert_hostnames }}"
+        k8s_cert_sync_link: "{{ ispconfig_cert_link | default(false) }}"
+        k8s_cert_sync_links:
+          - { path: /etc/postfix/smtpd.cert, src: fullchain.pem }
+          - { path: /etc/postfix/smtpd.key, src: privkey.pem }
+          - { path: /etc/ssl/private/pure-ftpd.pem, src: combined.pem, requires: /usr/sbin/pure-ftpd }
+        k8s_cert_sync_reload_cmds:
+          - postfix reload
+          - doveadm reload
+
+    - name: Read Postfix/Dovecot cert settings
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - postconf -h smtpd_tls_cert_file
+        - doveconf -h ssl_cert
+      register: _svc_conf
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Warn if services do not use the ISPConfig default paths
+      ansible.builtin.debug:
+        msg: "WARN: '{{ item.item }}' = '{{ item.stdout }}', expected /etc/postfix/smtpd.cert -> adjust manually"
+      loop: "{{ _svc_conf.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when:
+        - ispconfig_cert_link | default(false)
+        - item.rc == 0
+        - item.stdout | regex_replace('^<', '') != '/etc/postfix/smtpd.cert'

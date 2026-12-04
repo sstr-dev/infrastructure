@@ -109,6 +109,9 @@ flowchart LR
 - [`taskfiles-pattern.md`](./operations/taskfiles-pattern.md)
   Pattern for how the root Taskfile and its namespaces structure operational workflows across the repository.
 
+- [`host-configuration-ansible.md`](./operations/host-configuration-ansible.md)
+  Ansible layout, rules (no secrets/domains in git, runtime lookups via kube context), and the host roles.
+
 ## Reference Documents
 
 - [`redis-db-usage.md`](./reference/redis-db-usage.md)

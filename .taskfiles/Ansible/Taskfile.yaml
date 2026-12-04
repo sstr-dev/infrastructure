@@ -10,7 +10,7 @@ vars:
 
 env:
   ANSIBLE_COLLECTIONS_PATH: "{{.VIRTUAL_ENV}}/galaxy"
-  ANSIBLE_ROLES_PATH: "{{.VIRTUAL_ENV}}/galaxy/ansible_roles"
+  ANSIBLE_ROLES_PATH: "{{.VIRTUAL_ENV}}/galaxy/ansible_roles:{{.ANSIBLE_DIR}}/roles" # galaxy installs into the FIRST path
   ANSIBLE_VARS_ENABLED: "host_group_vars,community.sops.sops"
   ANSIBLE_LOCALHOST_WARNING: "False"
   ANSIBLE_INVENTORY_UNPARSED_WARNING: "False"
@@ -49,19 +49,6 @@ tasks:
     cmd: |
       {{.VIRTUAL_ENV}}/bin/ansible-console \
         --inventory {{.ANSIBLE_INVENTORY_FILE}} {{.CLI_ARGS}}
-    preconditions:
-      - { msg: "Missing Ansible inventory file", sh: "test -f {{.ANSIBLE_INVENTORY_FILE}}" }
-
-  run:
-    desc: Run an Ansible playbook for configuring a cluster
-    summary: |
-      Args:
-        playbook: Playbook to run (required)
-    prompt: Run Ansible playbook '{{.playbook}}'... continue?
-    deps: ["deps"]
-    cmd: "{{.VIRTUAL_ENV}}/bin/ansible-playbook --inventory {{.ANSIBLE_INVENTORY_FILE}} {{.ANSIBLE_DIR}}/playbooks/{{.playbook}}.yaml {{.CLI_ARGS}}"
-    requires:
-      vars: ["playbook"]
     preconditions:
       - { msg: "Missing Ansible inventory file", sh: "test -f {{.ANSIBLE_INVENTORY_FILE}}" }
 

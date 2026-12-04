@@ -1,3 +1,0 @@
----
-apt_config_dir: /etc/apt/apt.conf.d
-proxmox_repo_component: pve-no-subscription

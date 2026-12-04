@@ -1,0 +1,8 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+tasks:
+  config:
+    desc: Configure ISPConfig VM (Wazuh agent, TLS certificate pull from hrz01)
+    cmds:
+      - "{{.VIRTUAL_ENV}}/bin/ansible-playbook --inventory {{.ANSIBLE_INVENTORY_FILE}} {{ .ROOT_DIR }}/ansible/remote/servers/ispconfig/setup.yaml {{.CLI_ARGS}}"

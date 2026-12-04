@@ -1,0 +1,195 @@
+---
+# No handlers on purpose: the role may be included several times per host (one call per certificate),
+# reloads run as conditional tasks with the variables of this call.
+
+- name: K8s cert sync | check variables
+  ansible.builtin.assert:
+    that:
+      - k8s_cert_sync_name is match('^[a-z0-9][a-z0-9-]*$')
+      - k8s_cert_sync_kube_context | length > 0
+      - k8s_cert_sync_api is match('^https://')
+      - k8s_cert_sync_namespace | length > 0
+      - k8s_cert_sync_secret | length > 0
+      - k8s_cert_sync_token_secret | length > 0
+    quiet: true
+
+- name: K8s cert sync | derived facts
+  ansible.builtin.set_fact:
+    _k8s_cert_sync_reload_active: "{{ k8s_cert_sync_link or (k8s_cert_sync_links | length == 0) }}"
+    _k8s_cert_sync_unit: "k8s-cert-sync-{{ k8s_cert_sync_name }}"
+    _k8s_cert_sync_linked: {}     # reset: registers from a previous call of this role must not leak
+    _k8s_cert_sync_restored: {}
+
+- name: K8s cert sync | install dependencies
+  ansible.builtin.apt:
+    name: [curl, jq, openssl]
+    state: present
+    cache_valid_time: 3600
+
+# --------------------------------------------------------------- token + CA (controller -> host)
+- name: K8s cert sync | read SA token secret (controller, kube context)
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --context
+      - "{{ k8s_cert_sync_kube_context }}"
+      - --namespace
+      - "{{ k8s_cert_sync_namespace }}"
+      - get
+      - secret
+      - "{{ k8s_cert_sync_token_secret }}"
+      - --output
+      - json
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false
+  register: _k8s_cert_sync_token_secret
+  no_log: true
+
+- name: K8s cert sync | create config directory
+  ansible.builtin.file:
+    path: "{{ k8s_cert_sync_etc_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: K8s cert sync | write token
+  ansible.builtin.copy:
+    dest: "{{ k8s_cert_sync_etc_dir }}/token"
+    content: "{{ (_k8s_cert_sync_token_secret.stdout | from_json).data.token | b64decode }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: K8s cert sync | write cluster CA
+  ansible.builtin.copy:
+    dest: "{{ k8s_cert_sync_etc_dir }}/ca.crt"
+    content: "{{ (_k8s_cert_sync_token_secret.stdout | from_json).data['ca.crt'] | b64decode }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: K8s cert sync | check API reachability from the host (TLS against the cluster CA)
+  ansible.builtin.uri:
+    url: "{{ k8s_cert_sync_api }}/version"
+    ca_path: "{{ k8s_cert_sync_etc_dir }}/ca.crt"
+    status_code: [200, 401, 403]
+    timeout: 10
+  when: not ansible_check_mode # ca.crt may not exist yet in a first --check run
+
+# --------------------------------------------------------------- script, config, units
+- name: K8s cert sync | install script
+  ansible.builtin.copy:
+    src: k8s-cert-sync.sh
+    dest: /usr/local/sbin/k8s-cert-sync.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: K8s cert sync | write config
+  ansible.builtin.template:
+    src: config.j2
+    dest: "{{ k8s_cert_sync_etc_dir }}/config"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: K8s cert sync | install systemd units
+  ansible.builtin.template:
+    src: "k8s-cert-sync.{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ _k8s_cert_sync_unit }}.{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [service, timer]
+
+- name: K8s cert sync | reload systemd (picks up changed units)
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  changed_when: false
+
+- name: K8s cert sync | run sync
+  ansible.builtin.command: /usr/local/sbin/k8s-cert-sync.sh {{ k8s_cert_sync_etc_dir }}/config
+  register: _k8s_cert_sync_run
+  changed_when: "'installed new certificate' in _k8s_cert_sync_run.stdout"
+  when: not ansible_check_mode
+
+- name: K8s cert sync | enable timer
+  ansible.builtin.systemd_service:
+    name: "{{ _k8s_cert_sync_unit }}.timer"
+    enabled: true
+    state: started
+
+# --------------------------------------------------------------- link / rollback consumers
+- name: K8s cert sync | link or roll back consumers
+  when: k8s_cert_sync_links | length > 0
+  block:
+    - name: K8s cert sync | stat consumer paths
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+        follow: false
+      loop: "{{ k8s_cert_sync_links }}"
+      register: _k8s_cert_sync_link_stat
+
+    - name: K8s cert sync | stat backups
+      ansible.builtin.stat:
+        path: "{{ item.path }}.orig"
+      loop: "{{ k8s_cert_sync_links }}"
+      register: _k8s_cert_sync_orig_stat
+
+    - name: K8s cert sync | stat requirements
+      ansible.builtin.stat:
+        path: "{{ item.requires | default('/') }}"
+      loop: "{{ k8s_cert_sync_links }}"
+      register: _k8s_cert_sync_req_stat
+
+    - name: K8s cert sync | back up original files
+      ansible.builtin.copy:
+        src: "{{ item.0.path }}"
+        dest: "{{ item.0.path }}.orig"
+        remote_src: true
+        mode: preserve
+      loop: "{{ k8s_cert_sync_links | zip(_k8s_cert_sync_link_stat.results, _k8s_cert_sync_orig_stat.results, _k8s_cert_sync_req_stat.results) | list }}"
+      loop_control:
+        label: "{{ item.0.path }}"
+      when:
+        - k8s_cert_sync_link
+        - item.3.stat.exists
+        - item.1.stat.exists and not item.1.stat.islnk
+        - not item.2.stat.exists
+
+    - name: K8s cert sync | create symlinks
+      ansible.builtin.file:
+        path: "{{ item.0.path }}"
+        src: "{{ k8s_cert_sync_dest_dir }}/{{ item.0.src }}"
+        state: link
+        force: true
+      loop: "{{ k8s_cert_sync_links | zip(_k8s_cert_sync_req_stat.results) | list }}"
+      loop_control:
+        label: "{{ item.0.path }}"
+      when:
+        - k8s_cert_sync_link
+        - item.1.stat.exists
+      register: _k8s_cert_sync_linked
+
+    - name: K8s cert sync | restore original files (rollback)
+      ansible.builtin.command: mv -f {{ item.0.path }}.orig {{ item.0.path }}
+      loop: "{{ k8s_cert_sync_links | zip(_k8s_cert_sync_link_stat.results, _k8s_cert_sync_orig_stat.results) | list }}"
+      loop_control:
+        label: "{{ item.0.path }}"
+      when:
+        - not k8s_cert_sync_link
+        - item.1.stat.islnk | default(false)
+        - item.1.stat.lnk_source | default('') == k8s_cert_sync_dest_dir ~ '/' ~ item.0.src
+        - item.2.stat.exists
+      changed_when: true
+      register: _k8s_cert_sync_restored
+
+- name: K8s cert sync | reload consumers after link/rollback
+  ansible.builtin.command: "{{ item }}"
+  loop: "{{ k8s_cert_sync_reload_cmds }}"
+  changed_when: true
+  when: (_k8s_cert_sync_linked | default({})) is changed or (_k8s_cert_sync_restored | default({})) is changed

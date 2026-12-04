@@ -1,0 +1,6 @@
+---
+# Only the files listed here are managed; hand-deployed rules on the manager stay untouched.
+# Files live in files/rules/ resp. files/decoders/ of this role. ID ranges: see docs/operations/host-configuration-ansible.md.
+wazuh_manager_rules_files:
+  - wgext_rules.xml
+wazuh_manager_decoders_files: []

@@ -1,0 +1,27 @@
+<!--
+  wg-ext host egress filter (role wg_egress_filter): nftables logs "WGEXT-DROP-OUT: " / "WGEXT-DROP-IN: " to the kernel log,
+  read by the agent via journald and decoded by the built-in iptables decoder (SRC/DST/PROTO/SPT/DPT).
+  ID range 100300-100399 (Linux/Proxmox). Verify parents with wazuh-logtest on a real line after deployment.
+-->
+<group name="linux,firewall,wgext,">
+
+  <!-- A host behind wg-ext tried to reach something not allowed through the tunnel -> push (L12, Pushover >= L10) -->
+  <rule id="100320" level="12" ignore="600">
+    <if_sid>4100, 4101</if_sid>
+    <match>WGEXT-DROP-OUT: </match>
+    <description>wg-ext: $(hostname) blocked outbound through the tunnel to $(dstip):$(dstport) ($(protocol))</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>firewall_drop,</group>
+  </rule>
+
+  <!-- Inbound through the tunnel is already filtered by UniFi; informational -->
+  <rule id="100321" level="5">
+    <if_sid>4100, 4101</if_sid>
+    <match>WGEXT-DROP-IN: </match>
+    <description>wg-ext: $(hostname) dropped inbound from $(srcip) to port $(dstport) ($(protocol))</description>
+    <group>firewall_drop,</group>
+  </rule>
+
+</group>

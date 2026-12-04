@@ -1,0 +1,56 @@
+---
+- name: Wazuh manager rules | deploy, test, roll back on error
+  block:
+    - name: Wazuh manager rules | rule files
+      ansible.builtin.copy:
+        src: "rules/{{ item }}"
+        dest: "/var/ossec/etc/rules/{{ item }}"
+        owner: wazuh
+        group: wazuh
+        mode: "0660"
+        backup: true
+      loop: "{{ wazuh_manager_rules_files }}"
+      register: _wmr_rules
+      notify: Restart wazuh-manager
+
+    - name: Wazuh manager rules | decoder files
+      ansible.builtin.copy:
+        src: "decoders/{{ item }}"
+        dest: "/var/ossec/etc/decoders/{{ item }}"
+        owner: wazuh
+        group: wazuh
+        mode: "0660"
+        backup: true
+      loop: "{{ wazuh_manager_decoders_files }}"
+      register: _wmr_decoders
+      notify: Restart wazuh-manager
+
+    - name: Wazuh manager rules | test ruleset (wazuh-analysisd -t)
+      ansible.builtin.command: /var/ossec/bin/wazuh-analysisd -t
+      changed_when: false
+      when: _wmr_rules is changed or _wmr_decoders is changed
+
+  rescue:
+    - name: Wazuh manager rules | restore previous files
+      ansible.builtin.copy:
+        src: "{{ item.backup_file }}"
+        dest: "{{ item.dest }}"
+        remote_src: true
+        mode: preserve
+      loop: "{{ (_wmr_rules.results | default([])) + (_wmr_decoders.results | default([])) }}"
+      loop_control:
+        label: "{{ item.dest | default('-') }}"
+      when: item.backup_file is defined
+
+    - name: Wazuh manager rules | remove new files that had no previous version
+      ansible.builtin.file:
+        path: "{{ item.dest }}"
+        state: absent
+      loop: "{{ (_wmr_rules.results | default([])) + (_wmr_decoders.results | default([])) }}"
+      loop_control:
+        label: "{{ item.dest | default('-') }}"
+      when: item is changed and item.backup_file is not defined
+
+    - name: Wazuh manager rules | fail
+      ansible.builtin.fail:
+        msg: "ruleset test failed, files restored, manager NOT restarted"
