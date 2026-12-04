@@ -1,14 +1,12 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 # Secret cloudflare (DNS token, customer zones only) comes from Vault via ExternalSecret (issuer overlay).
-# eso-push-target: still needed until main's old PushSecret is gone (cleanup in the next commit).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: cert-manager
 components:
   - ../../../components/common/hrz01-nosops
   - ../../../vars/hrz01/cluster
-  - ../../../components/eso-push-target
 replacements:
   - path: ../../../components/replacements/ks.yaml
 resources:
