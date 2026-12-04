@@ -17,6 +17,8 @@ spec:
     substituteFrom:
       - kind: Secret
         name: cluster-secrets
+      - kind: Secret
+        name: ns-hrz01-sync-secret
   prune: true
   sourceRef:
     kind: GitRepository

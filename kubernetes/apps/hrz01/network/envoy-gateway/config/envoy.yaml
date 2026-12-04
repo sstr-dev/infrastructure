@@ -95,6 +95,7 @@ spec:
             name: domain-cube-s3-tls
           - kind: Secret
             name: domain-cube-web-tls
+          # expm1
 ---
 # yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/gateway_v1.json
 apiVersion: gateway.networking.k8s.io/v1

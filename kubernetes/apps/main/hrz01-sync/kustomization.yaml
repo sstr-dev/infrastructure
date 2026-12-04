@@ -5,7 +5,7 @@ kind: Kustomization
 namespace: hrz01-sync
 components:
   - ../../../components/common
-  - ../../../vars/main/cluster
+  - ../../../vars/main/namespaces/hrz01-sync
 replacements:
   - path: ../../../components/replacements/ks.yaml
 resources:

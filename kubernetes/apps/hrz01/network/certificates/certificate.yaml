@@ -1,0 +1,54 @@
+# EPM domains, issued locally in hrz01 (DNS-01 Cloudflare, token kv/hrz01/cloudflare dns_token must cover these zones).
+# Secret network/epm<n>-tls -> envoy-external listener certificateRefs.
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: epm1
+spec:
+  secretName: epm1-tls
+  issuerRef:
+    name: ${CERT_ISSUER}
+    kind: ClusterIssuer
+  commonName: "${SECRET_EPM1_DOMAIN}"
+  dnsNames: ["${SECRET_EPM1_DOMAIN}", "*.${SECRET_EPM1_DOMAIN}"]
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: epm2
+spec:
+  secretName: epm2-tls
+  issuerRef:
+    name: ${CERT_ISSUER}
+    kind: ClusterIssuer
+  commonName: "${SECRET_EPM2_DOMAIN}"
+  dnsNames: ["${SECRET_EPM2_DOMAIN}", "*.${SECRET_EPM2_DOMAIN}"]
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: epm3
+spec:
+  secretName: epm3-tls
+  issuerRef:
+    name: ${CERT_ISSUER}
+    kind: ClusterIssuer
+  commonName: "${SECRET_EPM3_DOMAIN}"
+  dnsNames: ["${SECRET_EPM3_DOMAIN}", "*.${SECRET_EPM3_DOMAIN}"]
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: epm4
+spec:
+  secretName: epm4-tls
+  issuerRef:
+    name: ${CERT_ISSUER}
+    kind: ClusterIssuer
+  commonName: "${SECRET_EPM4_DOMAIN}"
+  dnsNames: ["${SECRET_EPM4_DOMAIN}", "*.${SECRET_EPM4_DOMAIN}"]

@@ -12,5 +12,6 @@ components:
 replacements:
   - path: ../../../components/replacements/ks.yaml
 resources:
+  - ./certificates.yaml
   - ./cloudflare-tunnel.yaml
   - ./envoy-gateway.yaml
