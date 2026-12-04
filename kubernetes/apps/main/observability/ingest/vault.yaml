@@ -46,6 +46,11 @@ spec:
           method: PUT
         - path: { type: Exact, value: /v1/auth/userpass/login/cl-hrz01 }
           method: POST
+      filters:
+        # 10.0.69.11 is a reverse proxy (routes by Host) -> send the Vault name, not ingest.${DOMAIN}
+        - type: URLRewrite
+          urlRewrite:
+            hostname: vault.home.${SECRET_DEV_DOMAIN}
       backendRefs:
         - group: gateway.envoyproxy.io
           kind: Backend
@@ -73,6 +78,11 @@ spec:
           method: PUT
         - path: { type: Exact, value: /v1/auth/token/revoke-self }
           method: POST
+      filters:
+        # 10.0.69.11 is a reverse proxy (routes by Host) -> send the Vault name, not ingest.${DOMAIN}
+        - type: URLRewrite
+          urlRewrite:
+            hostname: vault.home.${SECRET_DEV_DOMAIN}
       backendRefs:
         - group: gateway.envoyproxy.io
           kind: Backend
