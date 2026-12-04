@@ -8,6 +8,8 @@ metadata:
 spec:
   dependsOn:
     - name: prometheus-operator-crds
+    - name: external-secrets-store # ExternalSecret ingest-remote-write (CRDs + store)
+      namespace: external-secrets
   interval: 1h
   path: ./kubernetes/apps/hrz01/observability/kube-prometheus-stack
   postBuild:

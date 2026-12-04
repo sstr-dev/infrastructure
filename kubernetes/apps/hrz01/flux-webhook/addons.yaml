@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-# Receiver from the shared base; ExternalSecret dropped (secret github-webhook-token comes via PushSecret from main),
+# Receiver from the shared base incl. ExternalSecret github-webhook-token (Vault kv/hrz01/github push_token),
 # resources point to flux-system explicitly (the Receiver lives in flux-webhook).
 # Exposed only through the Cloudflare tunnel: hostname -> http://webhook-receiver.flux-system.svc.cluster.local:80, path ^/hook/
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -8,8 +8,14 @@ kind: Kustomization
 metadata:
   name: flux-addons
 spec:
+  dependsOn:
+    - name: external-secrets-store # ClusterSecretStore vault-backend (pull from main Vault via envoy-ingest)
+      namespace: external-secrets
   interval: 1h
   path: ./kubernetes/apps/hrz01/flux-webhook/addons
+  postBuild:
+    substitute:
+      CLUSTER: ${CLUSTER} # ExternalSecret key ${CLUSTER}/github
   prune: true
   sourceRef:
     kind: GitRepository

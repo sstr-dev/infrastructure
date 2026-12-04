@@ -1,6 +1,7 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
-# Secret kopiur-s3 is pushed from main (apps/base/hrz01-sync) -> push target component.
+# Secret kopiur-s3 comes from Vault via ExternalSecret (./secret, KS kopiur-s3).
+# eso-push-target: still needed until main's old PushSecret is gone (cleanup in the next commit).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: kopiur-system

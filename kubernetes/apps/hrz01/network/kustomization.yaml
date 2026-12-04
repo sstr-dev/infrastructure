@@ -1,6 +1,7 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
-# Secret cloudflare-tunnel is pushed from main (apps/base/hrz01-sync/network.yaml) -> push target component.
+# Push target: main still pushes the TLS certs it issues (apps/main/hrz01-sync/certificates) into this namespace.
+# cloudflare-tunnel comes from Vault via ExternalSecret.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: network

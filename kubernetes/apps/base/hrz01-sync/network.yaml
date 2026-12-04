@@ -1,4 +1,5 @@
-# hrz01 network/cloudflare-tunnel (TUNNEL_TOKEN) for the remotely managed tunnel hrz01; Vault kv/hrz01/cloudflare tunnel_token
+# SecretStore for hrz01 network: target of the TLS cert pushes (./certificate, apps/main/hrz01-sync/certificates).
+# cloudflare-tunnel: hrz01 pulls it itself from Vault (base ExternalSecret).
 ---
 # yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/secretstore_v1.json
 apiVersion: external-secrets.io/v1
@@ -10,7 +11,7 @@ spec:
     kubernetes:
       remoteNamespace: network
       server:
-        url: https://k8s.hrz01.internal.:6443 # trailing dot: see kopiur-system.yaml
+        url: https://k8s.hrz01.internal.:6443 # trailing dot = FQDN: in main the search domain k8s.main.internal answers NODATA and breaks the lookup
         caProvider:
           type: Secret
           name: hrz01-kube
@@ -20,42 +21,3 @@ spec:
           bearerToken:
             name: hrz01-kube
             key: token
----
-# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/externalsecret_v1.json
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: hrz01-cloudflare-tunnel
-spec:
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: vault-backend
-  target:
-    name: hrz01-cloudflare-tunnel
-    template:
-      engineVersion: v2
-      data:
-        TUNNEL_TOKEN: '{{ .tunnel_token }}'
-  dataFrom:
-    - extract:
-        key: hrz01/cloudflare
----
-# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/pushsecret_v1alpha1.json
-apiVersion: external-secrets.io/v1alpha1
-kind: PushSecret
-metadata:
-  name: hrz01-cloudflare-tunnel
-spec:
-  refreshInterval: 1h
-  deletionPolicy: Delete
-  updatePolicy: Replace
-  secretStoreRefs:
-    - kind: SecretStore
-      name: hrz01-network
-  selector:
-    secret:
-      name: hrz01-cloudflare-tunnel
-  data:
-    - match: # no secretKey = whole secret
-        remoteRef:
-          remoteKey: cloudflare-tunnel

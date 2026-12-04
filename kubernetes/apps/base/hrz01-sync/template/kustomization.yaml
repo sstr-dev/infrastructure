@@ -3,7 +3,7 @@
 # Generic push of ONE Vault secret (kv/hrz01/${VAULT_KEY}) 1:1 into hrz01 ${TARGET_NAMESPACE}/${SECRET}.
 # Use one Flux Kustomization per secret in apps/main/hrz01-sync/pushes.yaml (postBuild.substitute SECRET, TARGET_NAMESPACE, VAULT_KEY).
 # hrz01 side: components/eso-push-target in kubernetes/apps/hrz01/<TARGET_NAMESPACE>/kustomization.yaml.
-# Needs a template/rename (like kopiur)? -> write it explicitly like ../kopiur-system.yaml.
+# Needs a template/rename (like kopiur)? -> write it explicitly like ../external-secrets.yaml.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

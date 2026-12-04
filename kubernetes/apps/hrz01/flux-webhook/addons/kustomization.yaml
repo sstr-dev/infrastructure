@@ -8,14 +8,6 @@ resources:
   - ../../../base/flux-system/addons
 patches:
   - patch: |-
-      $patch: delete
-      apiVersion: external-secrets.io/v1
-      kind: ExternalSecret
-      metadata:
-        name: not-used
-    target:
-      kind: ExternalSecret
-  - patch: |-
       - op: add
         path: /spec/resources/0/namespace
         value: flux-system

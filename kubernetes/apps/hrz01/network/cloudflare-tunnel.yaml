@@ -1,17 +1,21 @@
 ---
 # yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 # Remotely managed tunnel `hrz01` (public hostnames in the Cloudflare dashboard).
-# hrz01 has no ESO and no Grafana operator -> drop ExternalSecret + GrafanaDashboard; secret comes via PushSecret from main.
+# Secret cloudflare-tunnel via ExternalSecret from the base (Vault kv/hrz01/cloudflare); GrafanaDashboard dropped (overlay).
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: cloudflare-tunnel
 spec:
+  dependsOn:
+    - name: external-secrets-store # ClusterSecretStore vault-backend (pull from main Vault via envoy-ingest)
+      namespace: external-secrets
   interval: 1h
   path: ./kubernetes/apps/hrz01/network/cloudflare-tunnel
   postBuild:
     substitute:
       REPLICAS: "1"
+      CLUSTER: ${CLUSTER} # ExternalSecret key ${CLUSTER}/cloudflare
   prune: true
   sourceRef:
     kind: GitRepository

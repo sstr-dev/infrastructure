@@ -1,16 +1,15 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 # Cluster main: push secrets from Vault (kv/hrz01/*) into cluster hrz01 (decision A, case 2026-11-29-hrz01-talos-cluster).
-# Flow: Vault -> ExternalSecret (here) -> local Secret -> PushSecret -> SecretStore (kubernetes, hrz01 API via IPsec) -> Secret in hrz01.
+# Since 2026-12-04 hrz01 pulls its Vault secrets itself (ESO -> envoy-ingest -> main Vault, user cl-hrz01).
+# Left here: bootstrap of the pull path (external-secrets: vault-cluster-creds, ingest-ca) and what main GENERATES
+# (ingest-ca for observability, TLS certs via ./certificate). Flow: source -> PushSecret -> SecretStore (kubernetes, hrz01 API via IPsec).
 # Per hrz01 target namespace: one SecretStore (remoteNamespace is store-level) + ExternalSecret/PushSecret per secret.
 # hrz01 side: apps/base/eso-push + components/eso-push-target in the target namespace.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ./access.yaml
-  - ./cert-manager.yaml
   - ./external-secrets.yaml
-  - ./flux-webhook.yaml
-  - ./kopiur-system.yaml
   - ./network.yaml
   - ./observability.yaml

@@ -9,7 +9,7 @@ spec:
     kubernetes:
       remoteNamespace: ${TARGET_NAMESPACE}
       server:
-        url: https://k8s.hrz01.internal.:6443 # trailing dot: see ../kopiur-system.yaml
+        url: https://k8s.hrz01.internal.:6443 # trailing dot: see ../external-secrets.yaml
         caProvider:
           type: Secret
           name: hrz01-kube

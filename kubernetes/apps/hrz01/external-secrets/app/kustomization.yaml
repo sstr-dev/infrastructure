@@ -4,12 +4,26 @@
 # The ClusterSecretStore lives in ../store (own Flux KS with dependsOn): hrz01's bootstrap does NOT install the ESO CRDs,
 # a store in the same KS would fail the dry-run ("no matches for kind") and block the HelmRelease too.
 # No Grafana instance in hrz01 -> drop the GrafanaDashboard.
+# Vault token cache: without it ESO logs in for EVERY reconcile (login -> read -> revoke-self); envoy-ingest limits the
+# login of cl-hrz01 to 10/min per replica (apps/main/observability/ingest/vault.yaml) -> reuse the token (TTL 15m).
 # Patches live HERE, not in the Flux Kustomization: clusters/hrz01/apps.yaml replaces spec.patches of every child KS.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../../base/external-secrets
 patches:
+  - patch: |-
+      apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: external-secrets
+      spec:
+        values:
+          extraArgs:
+            enable-vault-token-cache: true
+    target:
+      kind: HelmRelease
+      name: external-secrets
   - patch: |-
       $patch: delete
       apiVersion: external-secrets.io/v1

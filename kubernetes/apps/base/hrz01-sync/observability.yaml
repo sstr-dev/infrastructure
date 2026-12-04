@@ -1,5 +1,6 @@
 ---
-# hrz01 observability: Prometheus agent credentials for remote_write to main's envoy-ingest.
+# hrz01 observability: only ingest-ca is pushed (from main's internal CA, not in Vault).
+# ingest-remote-write: hrz01 pulls it itself (apps/hrz01/observability/kube-prometheus-stack/externalsecret.yaml).
 # yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/secretstore_v1.json
 apiVersion: external-secrets.io/v1
 kind: SecretStore
@@ -21,43 +22,6 @@ spec:
           bearerToken:
             name: hrz01-kube
             key: token
----
-# Vault kv/hrz01/ingest INGEST_TOKEN (= main/ingest HRZ01_TOKEN) -> hrz01 observability/ingest-remote-write (key token).
-# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/externalsecret_v1.json
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: hrz01-ingest-remote-write
-spec:
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: vault-backend
-  target:
-    name: hrz01-ingest-remote-write
-    template:
-      data:
-        token: "{{ .INGEST_TOKEN }}"
-  dataFrom:
-    - extract:
-        key: hrz01/ingest
----
-# yaml-language-server: $schema=https://schemas.sstr.dev/external-secrets.io/pushsecret_v1alpha1.json
-apiVersion: external-secrets.io/v1alpha1
-kind: PushSecret
-metadata:
-  name: hrz01-ingest-remote-write
-spec:
-  refreshInterval: 1h
-  deletionPolicy: Delete
-  updatePolicy: Replace
-  secretStoreRefs:
-    - kind: SecretStore
-      name: hrz01-observability
-  selector:
-    secret:
-      name: hrz01-ingest-remote-write
-  data:
-    - match: {remoteRef: {remoteKey: ingest-remote-write}} # whole secret
 ---
 # CA for the TLS check against ingest.main.lokis-casa.internal: throwaway cert from main's internal CA,
 # ONLY ca.crt is pushed (the cert's private key stays in main).

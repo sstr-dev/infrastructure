@@ -9,8 +9,13 @@ metadata:
 spec:
   dependsOn:
     - name: cert-manager
+    - name: external-secrets-store # ClusterSecretStore vault-backend (pull from main Vault via envoy-ingest)
+      namespace: external-secrets
   interval: 1h
   path: ./kubernetes/apps/hrz01/cert-manager/issuer
+  postBuild:
+    substitute:
+      CLUSTER: ${CLUSTER} # ExternalSecret key ${CLUSTER}/cloudflare
   prune: true
   sourceRef:
     kind: GitRepository

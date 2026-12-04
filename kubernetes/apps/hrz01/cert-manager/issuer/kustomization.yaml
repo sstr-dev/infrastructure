@@ -1,15 +1,24 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 # Overlay (no spec.patches in hrz01 child KS, clusters/hrz01/apps.yaml replaces them):
-# base issuers, minus the ExternalSecret (hrz01 has no ESO, secret cloudflare is pushed from main).
+# base issuers incl. ExternalSecret cloudflare (Vault kv/hrz01/cloudflare dns_token, pulled via vault-backend).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../../base/cert-manager/cert-manager/issuer
 patches:
+  # hrz01's Vault value dns_token has trailing whitespace -> trim (as the former push from main did)
   - patch: |-
-      $patch: delete
       apiVersion: external-secrets.io/v1
       kind: ExternalSecret
       metadata:
         name: cloudflare
+      spec:
+        target:
+          template:
+            engineVersion: v2
+            data:
+              CLOUDFLARE_DNS_TOKEN: '{{ .dns_token | trim }}'
+    target:
+      kind: ExternalSecret
+      name: cloudflare
