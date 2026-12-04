@@ -77,6 +77,7 @@ spec:
           from: All
       tls:
         certificateRefs:
+          # main synced
           - kind: Secret
             name: dev-cube-tls # first = default when no SNI matches
           - kind: Secret
@@ -95,7 +96,21 @@ spec:
             name: domain-cube-s3-tls
           - kind: Secret
             name: domain-cube-web-tls
-          # expm1
+          - kind: Secret
+            name: domain-expm1-tls
+          - kind: Secret
+            name: domain-expm2-tls
+          - kind: Secret
+            name: domain-expm3-tls
+          # own
+          - kind: Secret
+            name: epm1-tls
+          - kind: Secret
+            name: epm2-tls
+          - kind: Secret
+            name: epm3-tls
+          - kind: Secret
+            name: epm4-tls
 ---
 # yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/gateway_v1.json
 apiVersion: gateway.networking.k8s.io/v1

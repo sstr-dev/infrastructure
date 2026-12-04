@@ -33,7 +33,7 @@ spec:
   path: ./kubernetes/apps/hrz01/network/certificates
   postBuild:
     substitute:
-      CERT_ISSUER: letsencrypt-staging
+      CERT_ISSUER: letsencrypt-production
     substituteFrom:
       - kind: Secret
         name: hrz01-domains
