@@ -51,6 +51,11 @@ spec:
         - type: URLRewrite
           urlRewrite:
             hostname: vault.home.${SECRET_DEV_DOMAIN}
+        # The proxy trusts XFF from the main network and checks its access list against it -> 192.168.7.x = 403.
+        # Source restriction is done by SecurityPolicy ingest-vault (Envoy log keeps the hrz01 node IP).
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove: ["X-Forwarded-For", "X-Real-Ip"]
       backendRefs:
         - group: gateway.envoyproxy.io
           kind: Backend
@@ -83,6 +88,11 @@ spec:
         - type: URLRewrite
           urlRewrite:
             hostname: vault.home.${SECRET_DEV_DOMAIN}
+        # The proxy trusts XFF from the main network and checks its access list against it -> 192.168.7.x = 403.
+        # Source restriction is done by SecurityPolicy ingest-vault (Envoy log keeps the hrz01 node IP).
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove: ["X-Forwarded-For", "X-Real-Ip"]
       backendRefs:
         - group: gateway.envoyproxy.io
           kind: Backend
