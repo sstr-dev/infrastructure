@@ -27,6 +27,7 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+  register: _base_packages
 
 - name: Base | unattended-upgrades config
   ansible.builtin.template:
@@ -41,6 +42,7 @@
     name: unattended-upgrades
     enabled: true
     state: started
+  when: not (ansible_check_mode and _base_packages is changed) # --check: package not really installed yet
 
 - name: Base | full upgrade (only with --tags upgrade)
   ansible.builtin.apt:
