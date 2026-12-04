@@ -1,0 +1,123 @@
+---
+# hrz01 -> main Vault (pull, plan "hrz01 pulls secrets" in ai-sparing case 2026-12-03-talos-open-items).
+# ESO in hrz01 talks to https://ingest.${DOMAIN}; Envoy forwards ONLY the paths below to the external Vault
+# (vault.home.${SECRET_DEV_DOMAIN}, Let's Encrypt). No UI, no sys/*, no other auth mounts/users.
+# Vault side: userpass user "cl-hrz01", policy "hrz01-read" (kv/data/hrz01/* read). Vault client uses PUT for writes.
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.envoyproxy.io/backend_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: vault
+spec:
+  endpoints:
+    - fqdn:
+        hostname: vault.home.${SECRET_DEV_DOMAIN}
+        port: 443
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/backendtlspolicy_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: vault
+spec:
+  targetRefs:
+    - group: gateway.envoyproxy.io
+      kind: Backend
+      name: vault
+  validation:
+    hostname: vault.home.${SECRET_DEV_DOMAIN}
+    wellKnownCACertificates: System
+---
+# Login of exactly one user. Own route so the rate limit only hits the login.
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ingest-vault-login
+spec:
+  hostnames: ["ingest.${DOMAIN}"]
+  parentRefs:
+    - name: envoy-ingest
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path: { type: Exact, value: /v1/auth/userpass/login/cl-hrz01 }
+          method: PUT
+        - path: { type: Exact, value: /v1/auth/userpass/login/cl-hrz01 }
+          method: POST
+      backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: vault
+---
+# Read hrz01/* (kv v2) + own token lookup/revoke (ESO client lifecycle).
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ingest-vault
+spec:
+  hostnames: ["ingest.${DOMAIN}"]
+  parentRefs:
+    - name: envoy-ingest
+      namespace: network
+      sectionName: https
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /v1/kv/data/hrz01/ }
+          method: GET
+        - path: { type: Exact, value: /v1/auth/token/lookup-self }
+          method: GET
+        - path: { type: Exact, value: /v1/auth/token/revoke-self }
+          method: PUT
+        - path: { type: Exact, value: /v1/auth/token/revoke-self }
+          method: POST
+      backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: vault
+---
+# Only the hrz01 Talos nodes (pod traffic is SNATed to the node IP; envoy-ingest eTP Local sees it unchanged).
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: ingest-vault
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: ingest-vault-login
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: ingest-vault
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: hrz01-nodes
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 192.168.7.41/32
+            - 192.168.7.42/32
+            - 192.168.7.43/32
+---
+# Brute-force brake on the login (per Envoy replica).
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: ingest-vault-login
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: ingest-vault-login
+  rateLimit:
+    type: Local
+    local:
+      rules:
+        - limit:
+            requests: 10
+            unit: Minute

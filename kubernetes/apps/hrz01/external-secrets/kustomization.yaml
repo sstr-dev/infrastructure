@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: external-secrets
+components:
+  # hrz01-nosops: never components/common (copies the generic sops-age key, readable only with the home key)
+  - ../../../components/common/hrz01-nosops
+  - ../../../vars/hrz01/cluster
+  - ../../../vars/hrz01/namespaces/external-secrets
+  # main pushes vault-cluster-creds (+ ingest-ca) into this namespace
+  - ../../../components/eso-push-target
+replacements:
+  - path: ../../../components/replacements/ks.yaml
+resources: []
+  #- ./external-secrets.yaml
+

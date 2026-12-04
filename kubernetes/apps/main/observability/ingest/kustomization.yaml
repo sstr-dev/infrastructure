@@ -6,4 +6,5 @@ resources:
   - ./externalsecret.yaml
   - ./httproute.yaml
   - ./securitypolicy.yaml
+  - ./vault.yaml
   - ./prometheusrule.yaml
