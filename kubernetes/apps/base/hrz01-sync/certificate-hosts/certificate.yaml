@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hrz01-${NAME}
+spec:
+  secretName: hrz01-${NAME}-tls
+  issuerRef:
+    name: ${CERT_ISSUER}
+    kind: ClusterIssuer
+  dnsNames: ["${HOST1}.${DOMAIN}", "${HOST2}.${DOMAIN}"]

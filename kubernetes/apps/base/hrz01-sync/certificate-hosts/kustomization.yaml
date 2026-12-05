@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Template (cluster main): issue exactly <HOST1>.<DOMAIN> + <HOST2>.<DOMAIN> (no apex, no wildcard) and push the TLS secret to
+# hrz01 network/<NAME>-tls. For hosts outside the cluster that must not hold a domain wildcard key (e.g. the ISPConfig VM).
+# Vars: NAME, DOMAIN, HOST1, HOST2, CERT_ISSUER (set in apps/main/hrz01-sync/certificates/certificates.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./certificate.yaml
+  - ../pushsecret

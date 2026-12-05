@@ -115,15 +115,15 @@ outdated for PVE 9 (deb822 `.sources`), so it was removed.
 
 ### ISPConfig (`servers:&ispconfig`)
 
-The playbook runs `base` and the Wazuh agent (groups `linux-clients`; set `wazuh_agent_name` as a host var), then calls `k8s_cert_sync` once: name `domain-expm2`, context `hrz01`, API `https://192.168.7.40:6443`,
-secret `network/domain-expm2-tls`, token `isp-cert-reader-token` (`kubernetes/apps/hrz01/network/cert-reader`).
+The playbook runs `base` and the Wazuh agent (groups `linux-clients`; set `wazuh_agent_name` as a host var), then calls `k8s_cert_sync` once: name `ispconfig-mail`, context `hrz01`, API `https://192.168.7.40:6443`,
+secret `network/ispconfig-mail-tls` (only `srv1` + `mail`, no wildcard; issued in main, pushed), token `isp-cert-reader-token` (`kubernetes/apps/hrz01/network/cert-reader`).
 
 Links:
 - `/etc/postfix/smtpd.{cert,key}`
 - `/etc/ssl/private/pure-ftpd.pem` (only if pure-ftpd is installed)
 
 Reload: `postfix reload`, `doveadm reload`. After the role, the playbook warns if Postfix/Dovecot do not use
-`/etc/postfix/smtpd.cert`. The VM needs a NIC in `192.168.7.0/24`.
+`/etc/postfix/smtpd.cert`. The VM must reach the API VIP: either directly in `192.168.7.0/24`, or (target, DMZ) through an OPNsense rule for exactly `:6443`.
 
 Host vars (inventory):
 - `ispconfig_cert_hostnames`: names the cert must cover.

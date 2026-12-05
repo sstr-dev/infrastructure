@@ -74,6 +74,12 @@ flowchart LR
 - [`network-high-level-pattern.md`](./architecture/network-high-level-pattern.md)
   Reusable high-level network pattern for clusters such as `main`, `test`, and `registry`.
 
+- [`hrz01-target-architecture.md`](./architecture/hrz01-target-architecture.md)
+  Target architecture of the external site `hrz01`: zones, flows, architecture decisions and non-goals.
+
+- [`ispconfig-integration.md`](./platform/ispconfig-integration.md)
+  ISPConfig behind the hrz01 OPNsense and Envoy: traffic paths, real client IP, fail2ban at the edge, VM.
+
 - [`secret-management-pattern.md`](./platform/secret-management-pattern.md)
   Pattern for handling bootstrap secrets, Vault-backed runtime secrets, and template-time secret injection.
 

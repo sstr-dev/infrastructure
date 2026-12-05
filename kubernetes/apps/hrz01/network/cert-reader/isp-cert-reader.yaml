@@ -26,7 +26,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
-    resourceNames: ["domain-expm2-tls"] # only this one, no list/watch
+    resourceNames: ["ispconfig-mail-tls"] # only this one (srv1 + mail, no wildcard), no list/watch
     verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

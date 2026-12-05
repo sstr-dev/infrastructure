@@ -312,3 +312,31 @@ spec:
   targetNamespace: hrz01-sync
   timeout: 10m
   wait: true
+---
+# ISPConfig VM (mail/FTP): only srv1 + mail, no wildcard -> a compromised VM does not hold the key for every site of the domain.
+# Secret in hrz01: network/ispconfig-mail-tls (read by SA isp-cert-reader).
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: hrz01-cert-ispconfig-mail
+spec:
+  dependsOn:
+    - name: hrz01-sync
+  interval: 1h
+  path: ./kubernetes/apps/base/hrz01-sync/certificate-hosts
+  postBuild:
+    substitute:
+      NAME: ispconfig-mail
+      DOMAIN: ${SECRET_EXPM2_DOMAIN}
+      HOST1: srv1
+      HOST2: mail
+      CERT_ISSUER: ${HRZ01_CERT_ISSUER}
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: hrz01-sync
+  timeout: 10m
+  wait: true

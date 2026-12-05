@@ -1,0 +1,7 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# Shared by certificate/ and certificate-hosts/: push hrz01-<NAME>-tls to hrz01 network/<NAME>-tls.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./pushsecret.yaml

@@ -1,5 +1,5 @@
 ---
-# ISPConfig VM: TLS cert for Postfix/Dovecot/pure-ftpd, pulled from hrz01 (network/domain-expm2-tls).
+# ISPConfig VM: TLS cert for Postfix/Dovecot/pure-ftpd, pulled from hrz01 (network/ispconfig-mail-tls, srv1 + mail only).
 # task ansible:setup:ispconfig:config [-- --check --diff]
 # Host vars (inventory, not in git): ispconfig_cert_hostnames, ispconfig_cert_link (false = rollback/unlinked).
 - name: ISPConfig
@@ -21,11 +21,11 @@
       ansible.builtin.include_role:
         name: k8s_cert_sync
       vars:
-        k8s_cert_sync_name: domain-expm2
+        k8s_cert_sync_name: ispconfig-mail
         k8s_cert_sync_kube_context: hrz01
         k8s_cert_sync_api: https://192.168.7.40:6443 # hrz01 API VIP, VM needs a NIC in 192.168.7.0/24
         k8s_cert_sync_namespace: network
-        k8s_cert_sync_secret: domain-expm2-tls
+        k8s_cert_sync_secret: ispconfig-mail-tls
         k8s_cert_sync_token_secret: isp-cert-reader-token # apps/hrz01/network/cert-reader
         k8s_cert_sync_hostnames: "{{ ispconfig_cert_hostnames }}"
         k8s_cert_sync_link: "{{ ispconfig_cert_link | default(false) }}"
