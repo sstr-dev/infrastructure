@@ -22,7 +22,7 @@ flowchart LR
         api["Kubernetes API .40"]
     end
 
-    subgraph isp["ISPConfig VM (DMZ)"]
+    subgraph isp["ISPConfig VM 192.168.78.10 (DMZ)"]
         web["Web server :80<br/>real-IP module"]
         mail["Postfix / Dovecot"]
         ftp["pure-ftpd FTPS"]
@@ -110,5 +110,5 @@ sequenceDiagram
   or Kubernetes APIs, Envoy, other services or the IPsec tunnel home; only the flows in the table above are allowed.
 - Debian 13, virtio, `qemu-guest-agent` (filesystem freeze for PBS backups).
 - Second disk for `/var/vmail` and `/var/www`.
-- **One NIC only:** in the DMZ, gateway = OPNsense DMZ interface.
+- **One NIC only:** DMZ bridge `vmbr4`, `192.168.78.10/24`, gateway and DNS `192.168.78.1` (OPNsense DMZ interface).
 - Configured with Ansible: `base`, `wazuh_agent`, `k8s_cert_sync` (`task ansible:setup:ispconfig:config`).

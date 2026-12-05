@@ -24,8 +24,8 @@ flowchart LR
             end
         end
 
-        subgraph dmz["DMZ (own bridge/VLAN)"]
-            isp["ISPConfig VM<br/>web, mail, FTP"]
+        subgraph dmz["DMZ vmbr4 192.168.78.0/24"]
+            isp["ISPConfig VM .10<br/>web, mail, FTP"]
         end
 
         pve["Proxmox host<br/>own address, management only"]
@@ -66,7 +66,7 @@ flowchart LR
 | Internet | clients, mail senders, attackers | untrusted |
 | Edge | OPNsense with the **single public service IP** | enforcement point for all public traffic |
 | LAN `192.168.7.0/24` (vmbr1) | Talos nodes `.41-.43`, API VIP `.40`, Envoy `.45`/`.46`, service VIPs | internal, only reachable through the edge |
-| DMZ (own bridge/VLAN, own OPNsense interface) | ISPConfig VM (runs customer code) | semi-trusted: may only open explicitly allowed flows |
+| DMZ `192.168.78.0/24` (vmbr4, own OPNsense interface) | ISPConfig VM `.10` (runs customer code) | semi-trusted: may only open explicitly allowed flows |
 | Transit `192.168.77.0/30` (vmbr2) | Proxmox host ↔ OPNsense | point-to-point |
 | Host | Proxmox host with its own provider address | management only, not a service endpoint; publicly only TCP 80 for ACME HTTP-01 (listener only during validation), management ports only from the management sources |
 | Home | main cluster, Vault, PBS, Wazuh, S3, management clients | trusted, reached only via IPsec or the host WireGuard |

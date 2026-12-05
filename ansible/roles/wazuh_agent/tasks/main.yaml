@@ -88,7 +88,9 @@
   ansible.builtin.dpkg_selections:
     name: wazuh-agent
     selection: install
-  when: _wazuh_installed.stdout | default('') != wazuh_agent_version
+  when:
+    - _wazuh_is_installed # only an installed package can be on hold
+    - _wazuh_installed.stdout | default('') != wazuh_agent_version
 
 - name: Wazuh agent | install and enroll (new agent)
   ansible.builtin.apt:
@@ -100,7 +102,10 @@
     WAZUH_AGENT_NAME: "{{ wazuh_agent_name }}"
     WAZUH_AGENT_GROUP: "{{ wazuh_agent_groups | join(',') }}"
     WAZUH_REGISTRATION_PASSWORD: "{{ _wazuh_authd_pass.stdout | default('') | trim }}"
-  when: not _wazuh_is_installed
+  # check mode on a fresh host: the repo was not really added, so apt cannot know the package yet
+  when:
+    - not _wazuh_is_installed
+    - not (ansible_check_mode and (_wazuh_repo is changed or _wazuh_old_list is changed))
   no_log: true
 
 - name: Wazuh agent | upgrade to the pinned version (existing agent, config untouched)

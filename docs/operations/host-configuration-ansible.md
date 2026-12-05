@@ -123,7 +123,7 @@ Links:
 - `/etc/ssl/private/pure-ftpd.pem` (only if pure-ftpd is installed)
 
 Reload: `postfix reload`, `doveadm reload`. After the role, the playbook warns if Postfix/Dovecot do not use
-`/etc/postfix/smtpd.cert`. The VM must reach the API VIP: either directly in `192.168.7.0/24`, or (target, DMZ) through an OPNsense rule for exactly `:6443`.
+`/etc/postfix/smtpd.cert`. The VM must reach the API VIP: either directly in `192.168.7.0/24`, or from the DMZ `192.168.78.0/24` through the OPNsense rule for exactly `:6443`.
 
 Host vars (inventory):
 - `ispconfig_cert_hostnames`: names the cert must cover.
