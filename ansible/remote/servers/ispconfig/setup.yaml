@@ -1,7 +1,8 @@
 ---
 # ISPConfig VM: TLS cert for Postfix/Dovecot/pure-ftpd, pulled from hrz01 (network/ispconfig-mail-tls, srv1 + mail only).
 # task ansible:setup:ispconfig:config [-- --check --diff]
-# Host vars (inventory, not in git): ispconfig_cert_hostnames, ispconfig_cert_link (false = rollback/unlinked).
+# Host vars (inventory, not in git): ispconfig_cert_hostnames, ispconfig_cert_link (false = rollback/unlinked),
+# ispconfig_local_f2b_ignoreip_extra (e.g. the home WAN IP; update when it changes).
 - name: ISPConfig
   hosts: servers:&ispconfig
   become: true
@@ -10,12 +11,18 @@
     - name: Base
       ansible.builtin.include_role:
         name: base
+      vars:
+        base_ntp_servers: [192.168.78.1] # OPNsense DMZ interface; the DMZ allows NTP only to the gateway
+
+    - name: Local ISPConfig adjustments (survive ISPConfig updates)
+      ansible.builtin.include_role:
+        name: ispconfig_local
 
     - name: Wazuh agent
       ansible.builtin.include_role:
         name: wazuh_agent
       vars:
-        wazuh_agent_groups: [linux-clients] # host var wazuh_agent_name (default: hostname)
+        wazuh_agent_groups: [linux-clients, webhosting] # host var wazuh_agent_name (default: hostname); webhosting = ISPConfig logs/rules
 
     - name: TLS certificate from hrz01
       ansible.builtin.include_role:
@@ -23,7 +30,7 @@
       vars:
         k8s_cert_sync_name: ispconfig-mail
         k8s_cert_sync_kube_context: hrz01
-        k8s_cert_sync_api: https://192.168.7.40:6443 # hrz01 API VIP, VM needs a NIC in 192.168.7.0/24
+        k8s_cert_sync_api: https://192.168.7.40:6443 # hrz01 API VIP, reached from the DMZ via the OPNsense rule for :6443
         k8s_cert_sync_namespace: network
         k8s_cert_sync_secret: ispconfig-mail-tls
         k8s_cert_sync_token_secret: isp-cert-reader-token # apps/hrz01/network/cert-reader
@@ -41,7 +48,8 @@
       ansible.builtin.command: "{{ item }}"
       loop:
         - postconf -h smtpd_tls_cert_file
-        - doveconf -h ssl_cert
+        - doveconf -h ssl_cert # Dovecot 2.3
+        - doveconf -h ssl_server_cert_file # Dovecot 2.4 (Debian 13); the unknown one prints nothing
       register: _svc_conf
       changed_when: false
       failed_when: false
@@ -56,4 +64,5 @@
       when:
         - ispconfig_cert_link | default(false)
         - item.rc == 0
+        - item.stdout | length > 0
         - item.stdout | regex_replace('^<', '') != '/etc/postfix/smtpd.cert'

@@ -1,0 +1,28 @@
+---
+# Postfix: stress-adaptive limits (carried over from the old server). Set with `postconf -e`; ISPConfig only rewrites its own keys.
+ispconfig_local_postfix:
+  in_flow_delay: "${stress?{3}:{1}}s"
+  smtp_connect_timeout: "${stress?{10}:{30}}s"
+  smtp_helo_timeout: "${stress?{10}:{60}}s"
+  smtp_mail_timeout: "${stress?{10}:{60}}s"
+  smtpd_error_sleep_time: "${stress?{1}:{2}}s"
+  smtpd_hard_error_limit: "${stress?{1}:{10}}"
+  smtpd_recipient_overshoot_limit: "${stress?{60}:{600}}"
+  smtpd_soft_error_limit: "${stress?{2}:{5}}"
+  smtpd_timeout: "${stress?{10}:{60}}s"
+
+# Dovecot: ISPConfig's dovecot.conf includes conf.d/99-ispconfig-custom-config.conf (not managed by ISPConfig)
+ispconfig_local_dovecot_custom: |
+  ssl_min_protocol = TLSv1.2
+
+# fail2ban: never ban these (loopback + home networks via IPsec). Host var for extra entries (e.g. the home WAN IP).
+ispconfig_local_f2b_ignoreip: ["127.0.0.1/8", "::1", "10.0.0.0/16"]
+ispconfig_local_f2b_ignoreip_extra: []
+# fail2ban log target: the journal (Wazuh reads it via journald; its decoder can't parse /var/log/fail2ban.log)
+ispconfig_local_f2b_logtarget: SYSTEMD-JOURNAL
+
+# MariaDB: single server -> DB only on localhost (the autoinstaller comments out bind-address)
+ispconfig_local_mariadb_local_only: true
+
+# services the autoinstaller leaves disabled at boot
+ispconfig_local_enable_services: [clamav-daemon.service, clamav-daemon.socket]

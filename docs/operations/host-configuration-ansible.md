@@ -143,6 +143,9 @@ Host vars (inventory):
      - 100200-299 Windows tuning
      - 100300-399 Linux/Proxmox (`wgext_rules.xml`: 100320/100321)
      - 100400-499 manager
+     - 100800-899 ISPConfig (`ispconfig_rules.xml` + `ispconfig_decoders.xml`: fail2ban bans via journald, panel logins)
+   - **Agent groups:** `wazuh_manager_groups` lists the groups whose shared `agent.conf` lives in `files/groups/<name>/`
+     (created if missing, checked with `verify-agent-conf`). Other groups stay hand-managed on the manager.
 
 ## Shared Roles
 

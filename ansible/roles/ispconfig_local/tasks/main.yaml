@@ -1,0 +1,87 @@
+---
+- name: ISPConfig local | ISPConfig installed
+  ansible.builtin.stat:
+    path: /usr/local/ispconfig/server/lib/config.inc.php
+  register: _ispl_installed
+
+- name: ISPConfig local | skip without ISPConfig
+  ansible.builtin.debug:
+    msg: "ISPConfig not installed yet - role ispconfig_local skipped"
+  when: not _ispl_installed.stat.exists
+
+- name: ISPConfig local | tasks
+  when: _ispl_installed.stat.exists
+  block:
+    # ----------------------------------------------------------- Postfix
+    - name: ISPConfig local | read Postfix settings
+      ansible.builtin.command: "postconf -h {{ item.key }}"
+      loop: "{{ ispconfig_local_postfix | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: _ispl_postconf
+      changed_when: false
+      check_mode: false
+
+    - name: ISPConfig local | set Postfix settings
+      ansible.builtin.command: "postconf -e {{ (item.item.key ~ '=' ~ item.item.value) | quote }}"
+      loop: "{{ _ispl_postconf.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      when: item.stdout != item.item.value
+      changed_when: true
+      notify: Reload postfix
+
+    # ----------------------------------------------------------- Dovecot
+    - name: ISPConfig local | Dovecot custom config
+      ansible.builtin.copy:
+        dest: /etc/dovecot/conf.d/99-ispconfig-custom-config.conf
+        content: |
+          # Ansible managed (role ispconfig_local); included by ISPConfig's dovecot.conf
+          {{ ispconfig_local_dovecot_custom }}
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Check and reload dovecot
+
+    # ----------------------------------------------------------- fail2ban
+    - name: ISPConfig local | fail2ban ignoreip
+      ansible.builtin.template:
+        src: f2b-ignoreip.local.j2
+        dest: /etc/fail2ban/jail.d/zz-ispconfig-local.local
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Check and reload fail2ban
+
+    - name: ISPConfig local | fail2ban log target
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/fail2ban.d/zz-ispconfig-local.local
+        content: |
+          # Ansible managed (role ispconfig_local)
+          [Definition]
+          logtarget = {{ ispconfig_local_f2b_logtarget }}
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Check and restart fail2ban
+
+    # ----------------------------------------------------------- MariaDB
+    - name: ISPConfig local | MariaDB only on localhost
+      ansible.builtin.copy:
+        dest: /etc/mysql/mariadb.conf.d/99-local-only.cnf
+        content: |
+          # Ansible managed (role ispconfig_local): single server, DB only local
+          [mysqld]
+          bind-address = 127.0.0.1
+        owner: root
+        group: root
+        mode: "0644"
+      when: ispconfig_local_mariadb_local_only
+      notify: Restart mariadb
+
+    # ----------------------------------------------------------- services
+    - name: ISPConfig local | services enabled at boot
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+      loop: "{{ ispconfig_local_enable_services }}"

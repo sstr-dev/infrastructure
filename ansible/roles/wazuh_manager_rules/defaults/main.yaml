@@ -3,4 +3,9 @@
 # Files live in files/rules/ resp. files/decoders/ of this role. ID ranges: see docs/operations/host-configuration-ansible.md.
 wazuh_manager_rules_files:
   - wgext_rules.xml
-wazuh_manager_decoders_files: []
+  - ispconfig_rules.xml
+wazuh_manager_decoders_files:
+  - ispconfig_decoders.xml
+# Agent groups whose shared agent.conf is managed (files/groups/<name>/agent.conf); other groups stay hand-managed.
+wazuh_manager_groups:
+  - webhosting

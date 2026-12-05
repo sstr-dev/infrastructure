@@ -1,0 +1,23 @@
+<!--
+  ISPConfig server (group webhosting). ID range of the matching rules: 100800-100899 (ispconfig_rules.xml).
+  fail2ban logs to the journal (role ispconfig_local: logtarget = SYSTEMD-JOURNAL), read via journald (group linux-clients):
+      Dec  5 23:25:17 srv1 fail2ban[78213]: [sshd] Ban 192.0.2.1   (journal; the long 'fail2ban.actions [pid]: NOTICE' form also matches)
+  (/var/log/fail2ban.log is not used: the pre-decoder strips its timestamp and custom decoders no longer match.)
+  /var/log/ispconfig/auth.log (localfile, group webhosting):
+      Failed login for user 'admin' from 192.0.2.1 at 2026-12-05 23:02:17
+-->
+<decoder name="fail2ban">
+  <program_name type="pcre2">^fail2ban</program_name>
+</decoder>
+
+<decoder name="fail2ban-action">
+  <parent>fail2ban</parent>
+  <regex type="pcre2">^(?:fail2ban\.actions\s+\[\d+\]: NOTICE\s+)?\[([^\]]+)\] (Ban|Unban|Restore Ban) (\S+)</regex>
+  <order>jail,f2b_action,srcip</order>
+</decoder>
+
+<decoder name="ispconfig-auth">
+  <prematch type="pcre2">^(?:Successful|Failed) login for user '</prematch>
+  <regex type="pcre2">^(Successful|Failed) login for user '([^']*)' from (\S+) at</regex>
+  <order>login_status,dstuser,srcip</order>
+</decoder>

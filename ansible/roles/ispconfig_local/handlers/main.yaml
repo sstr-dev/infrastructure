@@ -1,0 +1,22 @@
+---
+- name: Reload postfix
+  ansible.builtin.systemd_service:
+    name: postfix
+    state: reloaded
+
+- name: Check and reload dovecot
+  ansible.builtin.shell: doveconf -n >/dev/null && systemctl reload dovecot
+  changed_when: true
+
+- name: Check and reload fail2ban
+  ansible.builtin.shell: fail2ban-client -t >/dev/null && fail2ban-client reload
+  changed_when: true
+
+- name: Check and restart fail2ban
+  ansible.builtin.shell: fail2ban-client -t >/dev/null && systemctl restart fail2ban
+  changed_when: true
+
+- name: Restart mariadb
+  ansible.builtin.systemd_service:
+    name: mariadb
+    state: restarted

@@ -1,5 +1,6 @@
 ---
 base_timezone: Europe/Berlin
+base_ntp_servers: [] # systemd-timesyncd servers (e.g. the gateway in a DMZ without direct NTP); empty = distro default
 
 base_packages: [curl, htop, jq, tree, net-tools, dnsutils, ca-certificates, unattended-upgrades]
 base_packages_extra: [] # per playbook/host, e.g. [dhcpdump]

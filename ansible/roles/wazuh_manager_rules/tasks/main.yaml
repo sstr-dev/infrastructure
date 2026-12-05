@@ -54,3 +54,27 @@
     - name: Wazuh manager rules | fail
       ansible.builtin.fail:
         msg: "ruleset test failed, files restored, manager NOT restarted"
+
+# --------------------------------------------------------------- agent groups (shared agent.conf)
+- name: Wazuh manager rules | existing agent groups
+  ansible.builtin.command: /var/ossec/bin/agent_groups -l
+  register: _wmr_groups
+  changed_when: false
+  check_mode: false
+
+- name: Wazuh manager rules | create agent groups
+  ansible.builtin.command: "/var/ossec/bin/agent_groups -a -g {{ item }} -q"
+  loop: "{{ wazuh_manager_groups }}"
+  when: (item ~ ' (') not in _wmr_groups.stdout
+  changed_when: true
+
+- name: Wazuh manager rules | group agent.conf (verified with verify-agent-conf)
+  ansible.builtin.copy:
+    src: "groups/{{ item }}/agent.conf"
+    dest: "/var/ossec/etc/shared/{{ item }}/agent.conf"
+    owner: wazuh
+    group: wazuh
+    mode: "0660"
+    validate: /var/ossec/bin/verify-agent-conf -f %s
+  loop: "{{ wazuh_manager_groups }}"
+  when: not ansible_check_mode or (item ~ ' (') in _wmr_groups.stdout

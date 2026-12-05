@@ -77,6 +77,29 @@
   failed_when: false # LXC containers can't set NTP (host clock)
   when: _base_ntp.stdout != 'yes'
 
+- name: Base | timesyncd drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/timesyncd.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: base_ntp_servers | length > 0
+
+- name: Base | timesyncd servers
+  ansible.builtin.copy:
+    dest: /etc/systemd/timesyncd.conf.d/10-base.conf
+    content: |
+      # Ansible managed (role base)
+      [Time]
+      NTP={{ base_ntp_servers | join(' ') }}
+      FallbackNTP=
+    owner: root
+    group: root
+    mode: "0644"
+  when: base_ntp_servers | length > 0
+  notify: Restart timesyncd
+
 - name: Base | journald drop-in directory
   ansible.builtin.file:
     path: /etc/systemd/journald.conf.d
