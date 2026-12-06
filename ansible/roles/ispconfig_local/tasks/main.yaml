@@ -79,6 +79,35 @@
       when: ispconfig_local_mariadb_local_only
       notify: Restart mariadb
 
+    # ----------------------------------------------------------- Apache (behind Envoy)
+    - name: ISPConfig local | Apache mod_remoteip
+      ansible.builtin.command: a2enmod -q remoteip
+      args:
+        creates: /etc/apache2/mods-enabled/remoteip.load
+      notify: Check and reload apache
+
+    - name: ISPConfig local | Apache real IP + HTTPS from Envoy
+      ansible.builtin.copy:
+        dest: /etc/apache2/conf-available/zz-ispconfig-local-proxy.conf
+        content: |
+          # Ansible managed (role ispconfig_local): TLS terminates at hrz01 Envoy, vhosts get plain HTTP.
+          # Client IP from X-Forwarded-For, trusted only from the Envoy source IPs.
+          RemoteIPHeader X-Forwarded-For
+          RemoteIPInternalProxy {{ ispconfig_local_remoteip_proxies | join(' ') }}
+          # PHP/apps: request came in via HTTPS (otherwise redirect loops, e.g. WordPress).
+          # Only Envoy can reach :80 (OPNsense), so the header cannot be set by clients directly.
+          SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Check and reload apache
+
+    - name: ISPConfig local | enable Apache proxy conf
+      ansible.builtin.command: a2enconf -q zz-ispconfig-local-proxy
+      args:
+        creates: /etc/apache2/conf-enabled/zz-ispconfig-local-proxy.conf
+      notify: Check and reload apache
+
     # ----------------------------------------------------------- services
     - name: ISPConfig local | services enabled at boot
       ansible.builtin.systemd_service:

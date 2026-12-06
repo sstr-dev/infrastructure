@@ -20,3 +20,7 @@
   ansible.builtin.systemd_service:
     name: mariadb
     state: restarted
+
+- name: Check and reload apache
+  ansible.builtin.shell: apache2ctl configtest && systemctl reload apache2
+  changed_when: true

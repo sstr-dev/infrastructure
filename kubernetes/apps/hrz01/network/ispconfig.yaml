@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# ISPConfig web (VM 110, DMZ 192.168.78.10:80) behind envoy-external. TLS terminates at Envoy (cert domain-expm2-tls,
+# pushed from main); ISPConfig vhosts are plain HTTP. Firewall: OPNsense LAN rule 285 (HRZ01_K8S_NODES -> DMZ_ISPCONFIG:80).
+# Domain from Vault kv/hrz01/domains (key SECRET_EXPM2_DOMAIN).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ispconfig
+spec:
+  dependsOn:
+    - name: domains
+    - name: envoy-config
+  interval: 1h
+  path: ./kubernetes/apps/hrz01/network/ispconfig
+  postBuild:
+    substitute:
+      ISPCONFIG_IP: 192.168.78.10
+    substituteFrom:
+      - kind: Secret
+        name: hrz01-domains
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: true

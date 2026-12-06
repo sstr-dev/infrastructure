@@ -1,0 +1,34 @@
+---
+# Selector-less Service + manual EndpointSlice -> ISPConfig VM outside the cluster.
+# yaml-language-server: $schema=https://schemas.sstr.dev/v1/service_v1.json
+apiVersion: v1
+kind: Service
+metadata:
+  name: &app ispconfig-web
+  labels:
+    app.kubernetes.io/name: *app
+spec:
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      targetPort: 80
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/discovery.k8s.io/endpointslice_v1.json
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: ispconfig-web-1
+  labels:
+    app.kubernetes.io/name: ispconfig-web
+    kubernetes.io/service-name: ispconfig-web
+addressType: IPv4
+endpoints:
+  - addresses:
+      - ${ISPCONFIG_IP}
+    conditions:
+      ready: true
+ports:
+  - name: http
+    port: 80
+    protocol: TCP

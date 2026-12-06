@@ -24,5 +24,10 @@ ispconfig_local_f2b_logtarget: SYSTEMD-JOURNAL
 # MariaDB: single server -> DB only on localhost (the autoinstaller comments out bind-address)
 ispconfig_local_mariadb_local_only: true
 
+# Apache behind hrz01 Envoy: client IP from X-Forwarded-For, only trusted from the addresses Envoy connects from
+# (hrz01 k8s nodes; pod egress is masqueraded to the node IP). Must match OPNsense alias HRZ01_K8S_NODES.
+# Keep it exact: a wider range lets clients spoof X-Forwarded-For and evade fail2ban (docs/platform/ispconfig-integration.md).
+ispconfig_local_remoteip_proxies: ["192.168.7.41", "192.168.7.42", "192.168.7.43"]
+
 # services the autoinstaller leaves disabled at boot
 ispconfig_local_enable_services: [clamav-daemon.service, clamav-daemon.socket]

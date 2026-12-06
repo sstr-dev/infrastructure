@@ -16,3 +16,4 @@ resources:
   - ./cloudflare-tunnel.yaml
   - ./envoy-gateway.yaml
   - ./cert-reader.yaml
+  - ./ispconfig.yaml
