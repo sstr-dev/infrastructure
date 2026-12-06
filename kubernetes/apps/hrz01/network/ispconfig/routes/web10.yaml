@@ -1,16 +1,17 @@
 ---
-# One hostname per ISPConfig site. Pilot: testcase (step 2 of the ISPConfig rebuild).
-# Host header is passed through unchanged -> Apache picks the vhost; Envoy sets X-Forwarded-For/-Proto.
+# ISPConfig web10: domain_id 10 (vhost)
 # yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/httproute_v1.json
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: &app ispconfig-web
+  name: ispconfig-web10
   labels:
-    app.kubernetes.io/name: *app
+    app.kubernetes.io/name: ispconfig-web
+    ispconfig.sstr.dev/site: web10
 spec:
   hostnames:
-    - testcase.${SECRET_EXPM2_DOMAIN}
+    - ${SECRET_EPM1_DOMAIN}
+    - "*.${SECRET_EPM1_DOMAIN}"
   parentRefs:
     - name: envoy-external
       namespace: network
@@ -19,7 +20,3 @@ spec:
     - backendRefs:
         - name: ispconfig-web
           port: 80
-      matches:
-        - path:
-            type: PathPrefix
-            value: /

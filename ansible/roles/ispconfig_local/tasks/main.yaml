@@ -108,6 +108,24 @@
         creates: /etc/apache2/conf-enabled/zz-ispconfig-local-proxy.conf
       notify: Check and reload apache
 
+    # ----------------------------------------------------------- pure-ftpd (behind DNAT)
+    - name: ISPConfig local | pure-ftpd ForcePassiveIP
+      ansible.builtin.copy:
+        dest: /etc/pure-ftpd/conf/ForcePassiveIP
+        content: "{{ ispconfig_local_ftp_passive_ip }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+      when: ispconfig_local_ftp_passive_ip | length > 0
+      notify: Restart pure-ftpd
+
+    - name: ISPConfig local | pure-ftpd ForcePassiveIP removed (internal only)
+      ansible.builtin.file:
+        path: /etc/pure-ftpd/conf/ForcePassiveIP
+        state: absent
+      when: ispconfig_local_ftp_passive_ip | length == 0
+      notify: Restart pure-ftpd
+
     # ----------------------------------------------------------- services
     - name: ISPConfig local | services enabled at boot
       ansible.builtin.systemd_service:

@@ -1,0 +1,24 @@
+---
+# ISPConfig server host names (cert ispconfig-mail = srv1 + mail): srv1 = ISPConfig web11 (vhost) + PTR/HELO name,
+# mail = MX/IMAP/submission name. Also covered by *.EXPM2 in web1.yaml; listed explicitly so they stay routed to
+# ISPConfig even if the wildcard ever moves elsewhere (exact hostnames win over wildcards).
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ispconfig-server
+  labels:
+    app.kubernetes.io/name: ispconfig-web
+    ispconfig.sstr.dev/site: server
+spec:
+  hostnames:
+    - srv1.${SECRET_EXPM2_DOMAIN}
+    - mail.${SECRET_EXPM2_DOMAIN}
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: ispconfig-web
+          port: 80

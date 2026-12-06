@@ -1,0 +1,26 @@
+---
+# ISPConfig web1: domain_id 1 (vhost) + aliases 2 / 3
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ispconfig-web1
+  labels:
+    app.kubernetes.io/name: ispconfig-web
+    ispconfig.sstr.dev/site: web1
+spec:
+  hostnames:
+    - ${SECRET_EXPM2_DOMAIN}
+    - "*.${SECRET_EXPM2_DOMAIN}"
+    - ${SECRET_DEV_DOMAIN}
+    - "*.${SECRET_DEV_DOMAIN}"
+    - ${SECRET_EXPM3_DOMAIN}
+    - "*.${SECRET_EXPM3_DOMAIN}"
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: ispconfig-web
+          port: 80

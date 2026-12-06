@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# One HTTPRoute per ISPConfig website: each vhost/alias domain as apex + "*.<domain>" (a wildcard never matches the apex).
+# Precedence (Gateway API / Envoy): exact hostname > longest wildcard -> a dedicated route for <sub>.<domain> always wins.
+# Apache only serves a site for names in its ServerAlias (ISPConfig: subdomain www or "*"); other names reaching it get
+# the default vhost. ispconfig.yaml = server names srv1 (ISPConfig web11) + mail, explicit; webN.yaml = ISPConfig sites.
+# Source of truth: dbispconfig.web_domain (old VM 100, read 2026-12-06). Domains only as variables from Vault kv/hrz01/domains.
+# TLS: envoy-external already holds a wildcard cert for every domain used here (pushed from main / issued in hrz01).
+# Host header passes through unchanged -> Apache selects the vhost; http -> https via route https-redirect.
+# DNS decides when a route gets traffic: today the sites point to .202 (old server) -> routes are idle until the cutover
+# (WAN .203 -> .202). Before that, test with: curl --resolve <host>:443:<current OPNsense WAN IP> https://<host>/
+# New/removed site in ISPConfig = add/remove a route here (and the domain key in Vault + cert if it is a new domain).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./ispconfig.yaml
+  - ./web1.yaml
+  - ./web4.yaml
+  - ./web6.yaml
+  - ./web7.yaml
+  - ./web8.yaml
+  - ./web9.yaml
+  - ./web10.yaml

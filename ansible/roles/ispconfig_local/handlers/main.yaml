@@ -24,3 +24,8 @@
 - name: Check and reload apache
   ansible.builtin.shell: apache2ctl configtest && systemctl reload apache2
   changed_when: true
+
+- name: Restart pure-ftpd
+  ansible.builtin.systemd_service:
+    name: pure-ftpd-mysql
+    state: restarted

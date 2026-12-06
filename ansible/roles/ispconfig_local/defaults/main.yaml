@@ -29,5 +29,9 @@ ispconfig_local_mariadb_local_only: true
 # Keep it exact: a wider range lets clients spoof X-Forwarded-For and evade fail2ban (docs/platform/ispconfig-integration.md).
 ispconfig_local_remoteip_proxies: ["192.168.7.41", "192.168.7.42", "192.168.7.43"]
 
+# pure-ftpd behind OPNsense DNAT: passive replies must announce the public WAN IP, not the DMZ IP.
+# Host var = current OPNsense WAN IP (.203 until the R4/R6 cutover, then .202). Empty = file removed (internal-only FTP).
+ispconfig_local_ftp_passive_ip: ""
+
 # services the autoinstaller leaves disabled at boot
 ispconfig_local_enable_services: [clamav-daemon.service, clamav-daemon.socket]

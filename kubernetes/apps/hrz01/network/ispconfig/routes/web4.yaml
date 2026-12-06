@@ -1,0 +1,24 @@
+---
+# ISPConfig web4: domain_id 4 (vhost) + alias 5
+# yaml-language-server: $schema=https://schemas.sstr.dev/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ispconfig-web4
+  labels:
+    app.kubernetes.io/name: ispconfig-web
+    ispconfig.sstr.dev/site: web4
+spec:
+  hostnames:
+    - ${SECRET_GAME_DOMAIN}
+    - "*.${SECRET_GAME_DOMAIN}"
+    - ${SECRET_EPM4_DOMAIN}
+    - "*.${SECRET_EPM4_DOMAIN}"
+  parentRefs:
+    - name: envoy-external
+      namespace: network
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: ispconfig-web
+          port: 80
