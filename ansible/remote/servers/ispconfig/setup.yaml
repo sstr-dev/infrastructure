@@ -39,10 +39,11 @@
         k8s_cert_sync_links:
           - { path: /etc/postfix/smtpd.cert, src: fullchain.pem }
           - { path: /etc/postfix/smtpd.key, src: privkey.pem }
-          - { path: /etc/ssl/private/pure-ftpd.pem, src: combined.pem, requires: /usr/sbin/pure-ftpd }
+          - { path: /etc/ssl/private/pure-ftpd.pem, src: combined.pem, requires: /usr/sbin/pure-ftpd-wrapper } # all Debian pure-ftpd variants (-mysql etc.)
         k8s_cert_sync_reload_cmds:
           - postfix reload
           - doveadm reload
+          - systemctl try-restart pure-ftpd-mysql # reads the cert only at start (verified 2026-12-06); drops running FTP sessions
 
     - name: Read Postfix/Dovecot cert settings
       ansible.builtin.command: "{{ item }}"

@@ -148,19 +148,19 @@
       loop: "{{ k8s_cert_sync_links }}"
       register: _k8s_cert_sync_req_stat
 
-    - name: K8s cert sync | back up original files
-      ansible.builtin.copy:
-        src: "{{ item.0.path }}"
-        dest: "{{ item.0.path }}.orig"
-        remote_src: true
-        mode: preserve
+    # cp -a keeps a symlink as a symlink (ISPConfig ships smtpd.cert/key + pure-ftpd.pem as links to ispserver.*)
+    - name: K8s cert sync | back up original files or foreign symlinks
+      ansible.builtin.command: cp -a {{ item.0.path | quote }} {{ (item.0.path ~ '.orig') | quote }}
+      args:
+        creates: "{{ item.0.path }}.orig"
       loop: "{{ k8s_cert_sync_links | zip(_k8s_cert_sync_link_stat.results, _k8s_cert_sync_orig_stat.results, _k8s_cert_sync_req_stat.results) | list }}"
       loop_control:
         label: "{{ item.0.path }}"
       when:
         - k8s_cert_sync_link
         - item.3.stat.exists
-        - item.1.stat.exists and not item.1.stat.islnk
+        - item.1.stat.exists
+        - not item.1.stat.islnk or item.1.stat.lnk_source | default('') != k8s_cert_sync_dest_dir ~ '/' ~ item.0.src
         - not item.2.stat.exists
 
     - name: K8s cert sync | create symlinks
