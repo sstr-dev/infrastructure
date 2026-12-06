@@ -126,6 +126,48 @@
       when: ispconfig_local_ftp_passive_ip | length == 0
       notify: Restart pure-ftpd
 
+    # ----------------------------------------------------------- Apache default vhost
+    # Catch-all for names without a site (e.g. www.<alias> without subdomain). Before: Debian "It works" page, no ServerName
+    # -> Apache used the hostname srv1.uphp.de and swallowed the srv1 site (found 2026-12-06). Now: dummy name, neutral 404 page.
+    - name: ISPConfig local | Apache default vhost page
+      ansible.builtin.copy:
+        src: default-vhost.html
+        dest: /var/www/html/default.html
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: ISPConfig local | Apache default vhost (catch-all, 404)
+      ansible.builtin.copy:
+        dest: /etc/apache2/sites-available/000-default.conf
+        content: |
+          # managed by Ansible (ispconfig_local): catch-all for names without a site -> neutral 404 page
+          <VirtualHost *:80>
+          	ServerName default.invalid
+          	DocumentRoot /var/www/html
+          	ErrorDocument 404 /default.html
+          	RewriteEngine On
+          	RewriteCond %{REQUEST_URI} !=/default.html
+          	RewriteRule ^ - [R=404,L]
+          	ErrorLog ${APACHE_LOG_DIR}/error.log
+          	CustomLog ${APACHE_LOG_DIR}/access.log combined
+          </VirtualHost>
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      notify: Check and reload apache
+
+    - name: ISPConfig local | Apache hides version/OS
+      ansible.builtin.lineinfile:
+        path: /etc/apache2/conf-available/security.conf
+        regexp: '^\s*{{ item.key }}\s'
+        line: "{{ item.key }} {{ item.value }}"
+      loop:
+        - { key: ServerTokens, value: Prod }
+        - { key: ServerSignature, value: "Off" }
+      notify: Check and reload apache
+
     # ----------------------------------------------------------- rspamd DNS
     # The ISPConfig installer points rspamd at 127.0.0.1:53 (local unbound), which is not installed here -> SPF/DKIM/DMARC/RBL
     # lookups timed out (R_SPF_DNSFAIL, R_DKIM_TEMPFAIL; found 2026-12-06 after the cutover). override.d is never touched by ISPConfig.
