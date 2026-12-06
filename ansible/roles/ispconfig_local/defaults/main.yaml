@@ -29,6 +29,34 @@ ispconfig_local_mariadb_local_only: true
 # Keep it exact: a wider range lets clients spoof X-Forwarded-For and evade fail2ban (docs/platform/ispconfig-integration.md).
 ispconfig_local_remoteip_proxies: ["192.168.7.41", "192.168.7.42", "192.168.7.43"]
 
+# Sites proxied by Cloudflare: Envoy appends the Cloudflare edge IP to X-Forwarded-For ("client, cf-edge").
+# Trusting these ranges (RemoteIPTrustedProxy) lets Apache walk back to the real client; otherwise logs, Wazuh and
+# fail2ban only see Cloudflare IPs (found 2026-12-06). Clients that bypass Cloudflare still end at their own IP.
+# Source: https://www.cloudflare.com/ips-v4 + /ips-v6 (as of 2026-12-06). Empty list = off.
+ispconfig_local_remoteip_cloudflare:
+  - 173.245.48.0/20
+  - 103.21.244.0/22
+  - 103.22.200.0/22
+  - 103.31.4.0/22
+  - 141.101.64.0/18
+  - 108.162.192.0/18
+  - 190.93.240.0/20
+  - 188.114.96.0/20
+  - 197.234.240.0/22
+  - 198.41.128.0/17
+  - 162.158.0.0/15
+  - 104.16.0.0/13
+  - 104.24.0.0/14
+  - 172.64.0.0/13
+  - 131.0.72.0/22
+  - 2400:cb00::/32
+  - 2606:4700::/32
+  - 2803:f800::/32
+  - 2405:b500::/32
+  - 2405:8100::/32
+  - 2a06:98c0::/29
+  - 2c0f:f248::/32
+
 # pure-ftpd behind OPNsense DNAT: passive replies must announce the public WAN IP, not the DMZ IP.
 # Host var = current OPNsense WAN IP (.203 until the R4/R6 cutover, then .202). Empty = file removed (internal-only FTP).
 ispconfig_local_ftp_passive_ip: ""

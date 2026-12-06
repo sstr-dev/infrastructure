@@ -94,6 +94,8 @@
           # Client IP from X-Forwarded-For, trusted only from the Envoy source IPs.
           RemoteIPHeader X-Forwarded-For
           RemoteIPInternalProxy {{ ispconfig_local_remoteip_proxies | join(' ') }}
+          # Cloudflare edge (public proxies): XFF "client, cf-edge" -> client
+          {{ ('RemoteIPTrustedProxy ' ~ (ispconfig_local_remoteip_cloudflare | join(' '))) if ispconfig_local_remoteip_cloudflare | length > 0 else '# (Cloudflare trust disabled)' }}
           # PHP/apps: request came in via HTTPS (otherwise redirect loops, e.g. WordPress).
           # Only Envoy can reach :80 (OPNsense), so the header cannot be set by clients directly.
           SetEnvIf X-Forwarded-Proto "^https$" HTTPS=on
