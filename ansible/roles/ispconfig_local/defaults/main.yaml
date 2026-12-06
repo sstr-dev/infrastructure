@@ -35,3 +35,6 @@ ispconfig_local_ftp_passive_ip: ""
 
 # services the autoinstaller leaves disabled at boot
 ispconfig_local_enable_services: [clamav-daemon.service, clamav-daemon.socket]
+
+# rspamd DNS (override.d/options.inc); empty = keep the installer default 127.0.0.1:53 (needs a local unbound)
+ispconfig_local_rspamd_nameservers: ["192.168.78.1:53:10"]

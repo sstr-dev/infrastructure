@@ -126,6 +126,23 @@
       when: ispconfig_local_ftp_passive_ip | length == 0
       notify: Restart pure-ftpd
 
+    # ----------------------------------------------------------- rspamd DNS
+    # The ISPConfig installer points rspamd at 127.0.0.1:53 (local unbound), which is not installed here -> SPF/DKIM/DMARC/RBL
+    # lookups timed out (R_SPF_DNSFAIL, R_DKIM_TEMPFAIL; found 2026-12-06 after the cutover). override.d is never touched by ISPConfig.
+    - name: ISPConfig local | rspamd resolver
+      ansible.builtin.copy:
+        dest: /etc/rspamd/override.d/options.inc
+        content: |
+          # managed by Ansible (ispconfig_local): recursive resolver (no forwarding -> RBLs like Spamhaus answer)
+          dns {
+            nameserver = [{{ ispconfig_local_rspamd_nameservers | map('to_json') | join(', ') }}];
+          }
+        owner: root
+        group: root
+        mode: "0644"
+      when: ispconfig_local_rspamd_nameservers | length > 0
+      notify: Check and reload rspamd
+
     # ----------------------------------------------------------- services
     - name: ISPConfig local | services enabled at boot
       ansible.builtin.systemd_service:

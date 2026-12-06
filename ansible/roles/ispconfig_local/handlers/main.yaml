@@ -29,3 +29,7 @@
   ansible.builtin.systemd_service:
     name: pure-ftpd-mysql
     state: restarted
+
+- name: Check and reload rspamd
+  ansible.builtin.shell: rspamadm configtest && systemctl reload rspamd
+  changed_when: true
