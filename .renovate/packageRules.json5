@@ -26,6 +26,12 @@
       "allowedVersions": "<9.0.0"
     },
     {
+      "description": "backup-local tag = PostgreSQL client major: keep it on the server major of the CNPG clusters (18). A newer pg_dump writes plain-SQL dumps an older server may not restore (e.g. pg_dump 17 adds SET transaction_timeout). Raise together with a CNPG major upgrade.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/sstr-dev/backup-local"],
+      "allowedVersions": "<19"
+    },
+    {
       "description": "Process terraform files",
       "matchManagers": ["terraform"],
       "matchDatasources": ["terraform-provider"],
