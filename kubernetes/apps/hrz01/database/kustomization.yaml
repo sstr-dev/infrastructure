@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# hrz01 databases (2026-12-07): CloudNativePG (same operator as main, base helmrelease), ONE cluster "postgres"
+# (standard image = pgvector, + vchord) for all hrz01 apps. Backups: daily pg_dump to a PVC -> kopiur -> Garage S3
+# (ClusterRepository s3, Kopia-encrypted). NO barman WAL archiving to Garage at home (tunnel outage -> pg_wal fills
+# the volume -> Postgres stops); barman only as an exception for an app that needs minute RPO.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: database
+components:
+  - ../../../components/common/hrz01-nosops
+  - ../../../vars/hrz01/cluster
+replacements:
+  - path: ../../../components/replacements/ks.yaml
+resources:
+  - ./cloudnative-pg.yaml

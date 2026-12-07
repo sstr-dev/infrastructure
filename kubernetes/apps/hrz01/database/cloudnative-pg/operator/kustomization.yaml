@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# base operator HelmRelease + own ExternalSecret: hrz01 ESO may only read kv/hrz01/* (no readonly/garage-nas, no barman).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../base/database/cloudnative-pg/operator/helmrelease.yaml
+  - ./externalsecret.yaml
+patches:
+  - patch: |-
+      - op: replace
+        path: /spec/values/replicaCount
+        value: 1
+      - op: replace
+        path: /spec/values/monitoring/grafanaDashboard/create
+        value: false
+    target:
+      kind: HelmRelease
+      name: cloudnative-pg

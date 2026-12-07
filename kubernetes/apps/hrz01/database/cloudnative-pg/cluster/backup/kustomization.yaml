@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# pg_dump CronJob -> PVC cnpg-backup (component kopiur: PVC + SnapshotPolicy + SnapshotSchedule + Restore).
+# Local retention is short (the history lives in kopiur: daily 7 / weekly 4 / monthly 12).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+components:
+  - ../../../../../../components/kopiur
+resources:
+  - ./externalsecret.yaml
+  - ./helmrelease.yaml
+patches:
+  # once a day after the dump (01:15 Europe/Berlin) instead of every 2 h; kopiur cron is UTC
+  - patch: |-
+      - op: replace
+        path: /spec/schedule/cron
+        value: "45 0 * * *"
+    target:
+      kind: SnapshotSchedule

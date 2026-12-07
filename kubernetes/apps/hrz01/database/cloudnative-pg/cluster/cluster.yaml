@@ -1,0 +1,42 @@
+---
+# hrz01: one instance (3 nodes x 10 GB since 2026-12-07). local-hostpath is node-local -> a node loss means restore
+# from the kopiur dump (or raise CNPG_REPLICAS to 2 when an app needs HA). No barman/WAL archive (see ../../kustomization.yaml).
+# Alert rules: main's cloudnative-pg PrometheusRule has no cluster filter -> also covers cluster="hrz01".
+# yaml-language-server: $schema=https://schemas.sstr.dev/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres
+spec:
+  instances: ${CNPG_REPLICAS:=1}
+  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.3-standard-trixie@sha256:3a83f577034d7c9b5f41c60e753d8380b94360a2a7088f5d6a60ba8e09d30285
+  primaryUpdateStrategy: unsupervised
+  storage:
+    size: ${CNPG_SIZE:=2Gi}
+    storageClass: ${STORAGECLASS:=local-hostpath}
+  superuserSecret:
+    name: cloudnative-pg-secret
+  enableSuperuserAccess: true
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: 256MB
+    # vector search: pgvector is in the standard image; vchord (VectorChord) like main's postgres-vector
+    extensions:
+      - name: vchord
+        image:
+          reference: ghcr.io/tensorchord/vchord-scratch:pg18-v0.5.3
+        dynamic_library_path:
+          - /usr/lib/postgresql/18/lib/
+        extension_control_path:
+          - /usr/share/postgresql/18/
+    shared_preload_libraries: ["vchord.so"]
+  resources:
+    requests:
+      cpu: ${CNPG_REQUESTS_CPU:=100m}
+      memory: ${CNPG_REQUESTS_MEMORY:=512Mi}
+    limits:
+      memory: ${CNPG_LIMITS_MEMORY:=1Gi}
+  monitoring:
+    enablePodMonitor: true
