@@ -91,7 +91,7 @@ spec:
           git:
             image:
               repository: alpine/git
-              tag: v2.54.1
+              tag: v2.56.1
             env:
               GIT_TOKEN:
                 valueFrom:
