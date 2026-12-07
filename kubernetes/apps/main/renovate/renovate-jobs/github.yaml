@@ -42,7 +42,8 @@ spec:
   parallelism: 1
   provider:
     name: github
-    endpoint: https://api.github.com/
+    # no trailing slash: the operator appends /app/installations/... -> '//' = 404 on token creation
+    endpoint: https://api.github.com
   resources:
     requests:
       cpu: 100m
