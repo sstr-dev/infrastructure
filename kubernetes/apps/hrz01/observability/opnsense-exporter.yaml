@@ -1,0 +1,28 @@
+---
+# OPNsense exporter for the hrz01 firewall: reads the OPNsense API locally (https://192.168.7.1:8443, LAN rule 310
+# LAN_FW_TCP), metrics go via the Prometheus agent -> remote_write to main (cluster=hrz01).
+# Dashboard + alerts live in main (apps/main/observability/local-monitoring/opnsense-hrz01). API user + key: Vault kv/hrz01/opnsense-exporter.
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app opnsense-exporter
+spec:
+  dependsOn:
+    - name: kube-prometheus-stack # ServiceMonitor CRD + agent
+    - name: external-secrets-store # ExternalSecret (CRDs + store)
+      namespace: external-secrets
+  interval: 1h
+  path: ./kubernetes/apps/hrz01/observability/opnsense-exporter
+  postBuild:
+    substitute:
+      APP: *app
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false

@@ -1,0 +1,70 @@
+---
+# hrz01 OPNsense (exporter in hrz01, metrics via remote_write). If the whole cluster/tunnel is gone,
+# RemoteClusterMetricsMissing (ingest/prometheusrule.yaml) fires instead -> the absent rule is suppressed then.
+# yaml-language-server: $schema=https://schemas.sstr.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: opnsense-hrz01
+spec:
+  groups:
+    - name: opnsense-hrz01
+      rules:
+        - alert: OPNsenseExporterDown
+          expr: opnsense_up{cluster="hrz01"} == 0
+          for: 10m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: OPNsense hrz01 API not scrapeable for 10m (API user/key, firewall rule 310 or OPNsense down)
+        - alert: OPNsenseExporterMissing
+          expr: absent_over_time(opnsense_up{cluster="hrz01"}[15m]) unless on() absent_over_time(up{cluster="hrz01"}[10m])
+          for: 5m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: No OPNsense metrics from hrz01 for 15m while the cluster still reports (exporter pod/ServiceMonitor)
+        - alert: OPNsenseGatewayDown
+          expr: opnsense_gateways_status{cluster="hrz01"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            cluster: hrz01
+          annotations:
+            summary: "OPNsense hrz01 gateway {{ $labels.name }} offline"
+        - alert: OPNsenseGatewayDegraded
+          expr: opnsense_gateways_status{cluster="hrz01"} == 4 or opnsense_gateways_status{cluster="hrz01"} == 5
+          for: 15m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "OPNsense hrz01 gateway {{ $labels.name }} packet loss/latency for 15m"
+        - alert: OPNsenseIPsecPhase1Down
+          expr: opnsense_ipsec_phase1_status{cluster="hrz01"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "OPNsense hrz01 IPsec {{ $labels.description }} phase 1 down"
+        # wg0 / peer udm-wg-ext carries the Wazuh agent of the OPNsense (10.0.60.16/32); after a boot with WAN trouble
+        # it came up without peer (2026-12-06) -> `configctl wireguard restart` on the OPNsense.
+        - alert: OPNsenseWireGuardHandshakeStale
+          expr: (time() - opnsense_wireguard_peer_last_handshake_seconds{cluster="hrz01"}) > 600
+          for: 10m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "OPNsense hrz01 WireGuard peer {{ $labels.peer_name }}: no handshake for >10m"
+        - alert: OPNsenseServiceStopped
+          expr: opnsense_services_stopped_total{cluster="hrz01"} > 0
+          for: 15m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "OPNsense hrz01: {{ $value }} service(s) stopped for 15m"

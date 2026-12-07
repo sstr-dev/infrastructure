@@ -21,6 +21,7 @@ resources:
   - ./prom-label-proxy.yaml
 
   - ./grafanadashboards.yaml
+  - ./local-monitoring.yaml
 
   - ./dozzle.yaml
   - ./silence-operator.yaml

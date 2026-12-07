@@ -1,0 +1,17 @@
+---
+# Upstream dashboard of the exporter (grafana.com 21113), pinned to the exporter version; datasource = hrz01 data.
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: opnsense-hrz01
+spec:
+  allowCrossNamespaceImport: true
+  folder: infrastructure
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasources:
+    - datasourceName: prometheus-hrz01
+      inputName: DS_PROMETHEUS-K0
+  url: https://raw.githubusercontent.com/AthennaMind/opnsense-exporter/v0.0.23/deploy/grafana/dashboard-v1.json

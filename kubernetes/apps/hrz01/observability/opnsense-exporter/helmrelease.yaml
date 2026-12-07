@@ -1,0 +1,81 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: opnsense-exporter
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  values:
+    controllers:
+      opnsense-exporter:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/athennamind/opnsense-exporter
+              tag: 0.0.23@sha256:0f799a18fe3d673b7db8f415a4bbc473cf651578dc28856077c50d07524a41f0
+            args:
+              - --opnsense.protocol=https
+              - --opnsense.address=192.168.7.1:8443
+              # GUI cert of the OPNsense is self-signed; traffic stays on the hrz01 LAN (pod -> node SNAT -> 192.168.7.1)
+              - --opnsense.insecure
+              - --exporter.instance-label=hrz01
+              - --web.listen-address=:8080
+              - --log.format=json
+              # not used / not applicable on this VM firewall (avoids 403s and high-cardinality series)
+              - --exporter.disable-arp-table
+              - --exporter.disable-carp
+              - --exporter.disable-temperature
+              - --exporter.disable-kea-dhcpv4
+              - --exporter.disable-kea-dhcpv6
+              # least privilege: the only OPNsense ACLs covering these APIs also allow writes
+              # (System: Firmware = api/core/firmware/* incl. update/upgrade/reboot/install;
+              #  Services: Unbound = api/unbound/* incl. settings + reconfigure) -> collectors off, privileges not granted
+              - --exporter.disable-firmware
+              - --exporter.disable-unbound
+            envFrom:
+              - secretRef:
+                  name: opnsense-exporter-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: ["ALL"]}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: http
+            interval: 1m # ~25 API calls per scrape; keeps the PHP load on the firewall low
+            scrapeTimeout: 30s
