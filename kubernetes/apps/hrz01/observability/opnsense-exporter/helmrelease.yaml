@@ -28,7 +28,6 @@ spec:
               - --web.listen-address=:8080
               - --log.format=json
               # not used / not applicable on this VM firewall (avoids 403s and high-cardinality series)
-              - --exporter.disable-arp-table
               - --exporter.disable-carp
               - --exporter.disable-temperature
               - --exporter.disable-kea-dhcpv4
