@@ -44,22 +44,24 @@
       notify: Check and reload dovecot
 
     # ----------------------------------------------------------- fail2ban
-    - name: ISPConfig local | fail2ban ignoreip
+    - name: ISPConfig local | fail2ban jail overrides (ignoreip, ban time, ports)
       ansible.builtin.template:
-        src: f2b-ignoreip.local.j2
+        src: f2b-jail.local.j2
         dest: /etc/fail2ban/jail.d/zz-ispconfig-local.local
         owner: root
         group: root
         mode: "0644"
       notify: Check and reload fail2ban
 
-    - name: ISPConfig local | fail2ban log target
+    - name: ISPConfig local | fail2ban log target + ban history
       ansible.builtin.copy:
         dest: /etc/fail2ban/fail2ban.d/zz-ispconfig-local.local
         content: |
           # Ansible managed (role ispconfig_local)
           [Definition]
           logtarget = {{ ispconfig_local_f2b_logtarget }}
+          # bantime.increment looks back this far for earlier bans of an IP
+          dbpurgeage = {{ ispconfig_local_f2b_dbpurgeage }}
         owner: root
         group: root
         mode: "0644"
@@ -209,3 +211,20 @@
         name: "{{ item }}"
         enabled: true
       loop: "{{ ispconfig_local_enable_services }}"
+
+    # clamav-freshclam (daemon) already updates hourly; the Debian once-timer races it for the log lock and leaves a
+    # failed unit (found 2026-12-07)
+    - name: ISPConfig local | disable redundant units
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: false
+        state: stopped
+      loop: "{{ ispconfig_local_disable_units }}"
+      register: ispconfig_local_disabled
+
+    - name: ISPConfig local | clear failed state of disabled units
+      ansible.builtin.command: "systemctl reset-failed {{ item.item | regex_replace('[.]timer$', '.service') }}"
+      loop: "{{ ispconfig_local_disabled.results }}"
+      when: item.changed
+      changed_when: true
+      failed_when: false

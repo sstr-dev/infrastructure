@@ -23,6 +23,13 @@ ispconfig_local_f2b_ignoreip: ["127.0.0.1/8", "::1", "10.0.0.0/16"]
 ispconfig_local_f2b_ignoreip_extra: []
 # fail2ban log target: the journal (Wazuh reads it via journald; its decoder can't parse /var/log/fail2ban.log)
 ispconfig_local_f2b_logtarget: SYSTEMD-JOURNAL
+# fail2ban ban policy (all jails): first ban bantime, doubled per earlier ban of the IP up to maxtime. Distributed
+# SASL brute force (2026-12-07: single IPs with 100+ failures/day) came back after every 10 min ban.
+ispconfig_local_f2b_bantime: 10m
+ispconfig_local_f2b_bantime_maxtime: 1w
+ispconfig_local_f2b_dbpurgeage: 8d
+# ports banned by jail postfix-sasl (the ISPConfig jail.local has only smtp = 25)
+ispconfig_local_f2b_postfix_sasl_ports: smtp,465,submission
 
 # MariaDB: single server -> DB only on localhost (the autoinstaller comments out bind-address)
 ispconfig_local_mariadb_local_only: true
@@ -66,6 +73,8 @@ ispconfig_local_ftp_passive_ip: ""
 
 # services the autoinstaller leaves disabled at boot
 ispconfig_local_enable_services: [clamav-daemon.service, clamav-daemon.socket]
+# units the role disables + stops (clamav-freshclam-once.timer: redundant to the freshclam daemon, races its log lock)
+ispconfig_local_disable_units: [clamav-freshclam-once.timer]
 
 # rspamd DNS (override.d/options.inc); empty = keep the installer default 127.0.0.1:53 (needs a local unbound)
 ispconfig_local_rspamd_nameservers: ["192.168.78.1:53:10"]

@@ -1,0 +1,12 @@
+# {{ ansible_managed }} (role ispconfig_local)
+# Loaded after the ISPConfig jail.local -> overrides its values.
+[DEFAULT]
+ignoreip = {{ (ispconfig_local_f2b_ignoreip + ispconfig_local_f2b_ignoreip_extra) | join(' ') }}
+# repeat offenders: ban time doubles per earlier ban of the IP (fail2ban DB, kept dbpurgeage) up to maxtime
+bantime = {{ ispconfig_local_f2b_bantime }}
+bantime.increment = true
+bantime.maxtime = {{ ispconfig_local_f2b_bantime_maxtime }}
+
+[postfix-sasl]
+# ISPConfig's jail.local bans only port 25 (smtp); AUTH is only offered on 465/587 (smtpd_sasl_auth_enable=no on 25)
+port = {{ ispconfig_local_f2b_postfix_sasl_ports }}
