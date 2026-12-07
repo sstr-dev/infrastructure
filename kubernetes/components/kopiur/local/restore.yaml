@@ -5,6 +5,10 @@ kind: Restore
 metadata:
   name: ${APP}
 spec:
+  # like the SnapshotPolicy: copy the repository credential Secret into the app namespace (hrz01: no per-namespace
+  # kopiur Secret; without it the populator mover fails with MissingCredentialsSecret)
+  credentialProjection:
+    enabled: true
   #mover:
   #  podSecurityContext:
   #    fsGroup: ${KOPIUR_PGID:=1000}

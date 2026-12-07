@@ -29,7 +29,8 @@ spec:
               TZ: ${CLUSTER_TIMEZONE}
               DB_TYPE: postgres
               POSTGRES_EXTRA_OPTS: "--blobs --clean --create --compress=9"
-              BACKUP_DIR: /backups/database/postgresql
+              # PVC root: backup.sh requires an existing, writable BACKUP_DIR (the PVC only holds these dumps)
+              BACKUP_DIR: /backups
               BACKUP_KEEP_DAYS: "3"
               BACKUP_KEEP_WEEKS: "1"
               BACKUP_KEEP_MONTHS: "1"
