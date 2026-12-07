@@ -39,15 +39,24 @@ area/ansible:
 cluster/main:
   - changed-files:
       - any-glob-to-any-file: bootstrap/main/**/*
-      - any-glob-to-any-file: kubernetes/main/**/*
+      - any-glob-to-any-file: kubernetes/apps/main/**/*
+      - any-glob-to-any-file: kubernetes/clusters/main/**/*
       - any-glob-to-any-file: talos/main/**/*
 cluster/test:
   - changed-files:
       - any-glob-to-any-file: bootstrap/test/**/*
-      - any-glob-to-any-file: kubernetes/test/**/*
+      - any-glob-to-any-file: kubernetes/apps/test/**/*
+      - any-glob-to-any-file: kubernetes/clusters/test/**/*
       - any-glob-to-any-file: talos/test/**/*
 cluster/registry:
   - changed-files:
       - any-glob-to-any-file: bootstrap/registry/**/*
-      - any-glob-to-any-file: kubernetes/registry/**/*
+      - any-glob-to-any-file: kubernetes/apps/registry/**/*
+      - any-glob-to-any-file: kubernetes/clusters/registry/**/*
       - any-glob-to-any-file: talos/registry/**/*
+cluster/hrz01:
+  - changed-files:
+      - any-glob-to-any-file: bootstrap/hrz01/**/*
+      - any-glob-to-any-file: kubernetes/apps/hrz01/**/*
+      - any-glob-to-any-file: kubernetes/clusters/hrz01/**/*
+      - any-glob-to-any-file: talos/hrz01/**/*

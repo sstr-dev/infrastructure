@@ -38,6 +38,34 @@
       "addLabels": ["hold"]
     },
     {
+      "description": "Talos/kubelet: one PR per cluster (main) -> staged rollout (test/registry first)",
+      "matchPackageNames": ["siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
+      "matchFileNames": ["kubernetes/apps/main/**"],
+      "additionalBranchPrefix": "main-",
+      "commitMessageSuffix": " [main]"
+    },
+    {
+      "description": "Talos/kubelet: one PR per cluster (test) -> staged rollout (test/registry first)",
+      "matchPackageNames": ["siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
+      "matchFileNames": ["kubernetes/apps/test/**"],
+      "additionalBranchPrefix": "test-",
+      "commitMessageSuffix": " [test]"
+    },
+    {
+      "description": "Talos/kubelet: one PR per cluster (registry) -> staged rollout (test/registry first)",
+      "matchPackageNames": ["siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
+      "matchFileNames": ["kubernetes/apps/registry/**"],
+      "additionalBranchPrefix": "registry-",
+      "commitMessageSuffix": " [registry]"
+    },
+    {
+      "description": "Talos/kubelet: one PR per cluster (hrz01) -> staged rollout (test/registry first)",
+      "matchPackageNames": ["siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
+      "matchFileNames": ["kubernetes/apps/hrz01/**"],
+      "additionalBranchPrefix": "hrz01-",
+      "commitMessageSuffix": " [hrz01]"
+    },
+    {
       "description": "Process terraform files",
       "matchManagers": ["terraform"],
       "matchDatasources": ["terraform-provider"],
