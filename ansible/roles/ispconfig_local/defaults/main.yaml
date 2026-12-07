@@ -9,6 +9,9 @@ ispconfig_local_postfix:
   smtpd_hard_error_limit: "${stress?{1}:{10}}"
   smtpd_recipient_overshoot_limit: "${stress?{60}:{600}}"
   smtpd_soft_error_limit: "${stress?{2}:{5}}"
+  # No AUTH on port 25 (MX only): bots brute-forced SASL there (~1,500 attempts/day). master.cf keeps
+  # smtpd_sasl_auth_enable=yes for submission (587) and submissions (465). Clients switched 2026-12-07.
+  smtpd_sasl_auth_enable: "no"
   smtpd_timeout: "${stress?{10}:{60}}s"
 
 # Dovecot: ISPConfig's dovecot.conf includes conf.d/99-ispconfig-custom-config.conf (not managed by ISPConfig)
