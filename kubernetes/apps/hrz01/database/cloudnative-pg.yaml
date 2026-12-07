@@ -37,7 +37,7 @@ spec:
   path: ./kubernetes/apps/hrz01/database/cloudnative-pg/cluster
   postBuild:
     substitute:
-      CNPG_REPLICAS: "1"
+      CNPG_REPLICAS: "2"
       CNPG_SIZE: 5Gi
       CNPG_REQUESTS_MEMORY: 512Mi
       CNPG_LIMITS_MEMORY: 2Gi

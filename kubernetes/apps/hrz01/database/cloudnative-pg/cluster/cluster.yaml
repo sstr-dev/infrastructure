@@ -1,6 +1,8 @@
 ---
-# hrz01: one instance (3 nodes x 10 GB since 2026-12-07). local-hostpath is node-local -> a node loss means restore
-# from the kopiur dump (or raise CNPG_REPLICAS to 2 when an app needs HA). No barman/WAL archive (see ../../kustomization.yaml).
+# hrz01: primary + 1 replica (CNPG_REPLICAS 2, since 2026-12-07) on different nodes (anti-affinity required;
+# local-hostpath is node-local). A drain of the primary's node -> CNPG switchover first, then the PDB lets it go.
+# A single instance would need enablePDB: false (its PDB blocked the tuppr Talos upgrade of cp03 on 2026-12-07).
+# Replication is async -> a hard node loss can lose the last transactions. No barman/WAL archive (see ../../kustomization.yaml).
 # Alert rules: main's cloudnative-pg PrometheusRule has no cluster filter -> also covers cluster="hrz01".
 # yaml-language-server: $schema=https://schemas.sstr.dev/postgresql.cnpg.io/cluster_v1.json
 apiVersion: postgresql.cnpg.io/v1
@@ -12,6 +14,8 @@ spec:
   # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
   imageName: ghcr.io/cloudnative-pg/postgresql:18.3-standard-trixie@sha256:3a83f577034d7c9b5f41c60e753d8380b94360a2a7088f5d6a60ba8e09d30285
   primaryUpdateStrategy: unsupervised
+  affinity:
+    podAntiAffinityType: required
   storage:
     size: ${CNPG_SIZE:=2Gi}
     storageClass: ${STORAGECLASS:=local-hostpath}
