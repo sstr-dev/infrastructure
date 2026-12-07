@@ -71,3 +71,19 @@ spec:
             cluster: hrz01
           annotations:
             summary: "srv1: rspamd metrics not updated (timer rspamd-metrics-textfile, rspamd controller or ISPConfig password)"
+        - alert: ISPConfigDBBackupFailed
+          expr: mysql_backup_success{cluster="hrz01",instance="srv1"} == 0
+          for: 10m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "srv1: last MariaDB dump failed (journalctl -u mysql-backup)"
+        - alert: ISPConfigDBBackupStale
+          expr: time() - mysql_backup_last_success_timestamp_seconds{cluster="hrz01",instance="srv1"} > 30 * 3600
+          for: 30m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "srv1: no successful MariaDB dump for {{ $value | humanizeDuration }} (timer mysql-backup)"

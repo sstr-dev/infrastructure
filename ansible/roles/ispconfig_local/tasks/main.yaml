@@ -233,3 +233,8 @@
     - name: ISPConfig local | exporters
       ansible.builtin.include_tasks: exporters.yaml
       when: ispconfig_local_exporters | bool
+
+    # ----------------------------------------------------------- MariaDB dumps (before the PBS job)
+    - name: ISPConfig local | db backup
+      ansible.builtin.include_tasks: db-backup.yaml
+      when: ispconfig_local_db_backup | bool

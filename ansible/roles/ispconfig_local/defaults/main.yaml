@@ -93,5 +93,13 @@ ispconfig_local_server_id: 1
 # systemd collector: only the services that matter (keeps the series count small). Debian 13 runs postfix.service
 # itself (postfix@-.service stays inactive).
 ispconfig_local_node_exporter_units: >-
-  (apache2|postfix(@-)?|dovecot|rspamd|mariadb|redis-server|pure-ftpd-mysql|fail2ban|wazuh-agent|clamav-daemon|clamav-freshclam|php[0-9.]+-fpm|k8s-cert-sync.*|rspamd-metrics-textfile|cron)[.](service|timer)
+  (apache2|postfix(@-)?|dovecot|rspamd|mariadb|redis-server|pure-ftpd-mysql|fail2ban|wazuh-agent|clamav-daemon|clamav-freshclam|php[0-9.]+-fpm|k8s-cert-sync.*|rspamd-metrics-textfile|mysql-backup|cron)[.](service|timer)
 
+# MariaDB logical dumps (timer mysql-backup), picked up by the PBS job of hrz01-pve at 02:00. Status metrics go to the
+# node-exporter textfile dir (mysql-backup.prom) when it exists. Retention like main's backup-local jobs (7/4/6).
+ispconfig_local_db_backup: true
+ispconfig_local_db_backup_dir: /var/backup/mysql
+ispconfig_local_db_backup_oncalendar: "*-*-* 01:30:00"
+ispconfig_local_db_backup_keep_days: 7
+ispconfig_local_db_backup_keep_weeks: 4
+ispconfig_local_db_backup_keep_months: 6

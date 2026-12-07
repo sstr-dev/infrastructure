@@ -1,0 +1,52 @@
+#!/bin/bash
+# {{ ansible_managed }} (role ispconfig_local)
+# Logical MariaDB dump (one gzip file per database + users/grants), runs as root (systemd timer mysql-backup) before the
+# PBS job of hrz01-pve (02:00) -> the dumps are off-site with the VM backup; single files via PBS file restore.
+# Layout: {{ ispconfig_local_db_backup_dir }}/{daily,weekly,monthly}/<date>/<db>.sql.gz (weekly/monthly = hardlinks).
+# Restore of one DB: mysql -e 'CREATE DATABASE x'; zcat <db>.sql.gz | mysql x   (dumps carry no CREATE DATABASE/USE)
+set -euo pipefail
+umask 077
+BASE={{ ispconfig_local_db_backup_dir }}
+PROM={{ ispconfig_local_node_exporter_textfile_dir }}/mysql-backup.prom
+DAY=$(date +%F)
+DST="$BASE/daily/$DAY"
+TMP="$DST.tmp"
+ok=0
+metrics() {
+  [ -d "$(dirname "$PROM")" ] || return 0
+  local size; size=$(du -sb "$DST" 2>/dev/null | cut -f1 || echo 0)
+  {
+    echo "# HELP mysql_backup_success 1 if the last run of mysql-backup dumped every database"
+    echo "# TYPE mysql_backup_success gauge"
+    echo "mysql_backup_success $ok"
+    echo "# HELP mysql_backup_last_success_timestamp_seconds end time of the last successful mysql-backup run"
+    echo "# TYPE mysql_backup_last_success_timestamp_seconds gauge"
+    echo "mysql_backup_last_success_timestamp_seconds ${last:-0}"
+    echo "# HELP mysql_backup_size_bytes size of the latest daily dump directory"
+    echo "# TYPE mysql_backup_size_bytes gauge"
+    echo "mysql_backup_size_bytes ${size:-0}"
+  } > "$PROM.$$" && chmod 0644 "$PROM.$$" && mv "$PROM.$$" "$PROM"
+}
+# keep the last success time across failed runs
+last=$(sed -n 's/^mysql_backup_last_success_timestamp_seconds //p' "$PROM" 2>/dev/null || true)
+trap 'rm -rf "$TMP"; metrics' EXIT
+
+mkdir -p "$BASE"/{daily,weekly,monthly}
+rm -rf "$TMP"; mkdir "$TMP"
+for db in $(mysql -N -B -e "SHOW DATABASES" | grep -vxE 'information_schema|performance_schema|sys|mysql'); do
+  mariadb-dump --single-transaction --quick --routines --events --triggers --hex-blob --add-drop-table "$db" \
+    | gzip -6 > "$TMP/$db.sql.gz"
+done
+# accounts + grants as CREATE USER/GRANT statements (instead of the raw mysql schema)
+mariadb-dump --system=users | gzip -6 > "$TMP/_users.sql.gz"
+for f in "$TMP"/*.sql.gz; do gzip -t "$f"; done
+
+rm -rf "$DST"; mv "$TMP" "$DST"
+[ "$(date +%u)" = 7 ] && { rm -rf "$BASE/weekly/$(date +%G-W%V)"; cp -al "$DST" "$BASE/weekly/$(date +%G-W%V)"; }
+[ "$(date +%d)" = 01 ] && { rm -rf "$BASE/monthly/$(date +%Y-%m)"; cp -al "$DST" "$BASE/monthly/$(date +%Y-%m)"; }
+prune() { find "$BASE/$1" -mindepth 1 -maxdepth 1 -type d ! -name '*.tmp' | sort | head -n -"$2" | xargs -r rm -rf; }
+prune daily {{ ispconfig_local_db_backup_keep_days }}
+prune weekly {{ ispconfig_local_db_backup_keep_weeks }}
+prune monthly {{ ispconfig_local_db_backup_keep_months }}
+ok=1
+last=$(date +%s)

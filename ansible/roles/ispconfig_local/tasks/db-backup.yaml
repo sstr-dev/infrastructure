@@ -1,0 +1,69 @@
+---
+# Logical MariaDB dumps (2026-12-07): the PBS VM backup only holds a crash-consistent copy of /var/lib/mysql.
+# Local dumps before the PBS job (hrz01-daily 02:00) -> off-site via PBS, restorable per database.
+- name: ISPConfig local | db backup | directory
+  ansible.builtin.file:
+    path: "{{ ispconfig_local_db_backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: ISPConfig local | db backup | script
+  ansible.builtin.template:
+    src: mysql-backup.sh.j2
+    dest: /usr/local/sbin/mysql-backup
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: ISPConfig local | db backup | units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: mysql-backup.service
+      content: |
+        # Ansible managed (role ispconfig_local)
+        [Unit]
+        Description=MariaDB logical dump (per database) to {{ ispconfig_local_db_backup_dir }}
+        After=mariadb.service
+        Requires=mariadb.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/mysql-backup
+        Nice=10
+        IOSchedulingClass=idle
+        NoNewPrivileges=true
+        PrivateTmp=true
+        ProtectSystem=strict
+        ProtectHome=read-only
+        ReadWritePaths={{ ispconfig_local_db_backup_dir }} {{ ispconfig_local_node_exporter_textfile_dir }}
+    - name: mysql-backup.timer
+      content: |
+        # Ansible managed (role ispconfig_local)
+        [Unit]
+        Description=MariaDB logical dump, daily before the PBS backup
+
+        [Timer]
+        OnCalendar={{ ispconfig_local_db_backup_oncalendar }}
+        RandomizedDelaySec=5min
+        Persistent=true
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  register: _ispl_dbb_units
+
+- name: ISPConfig local | db backup | timer
+  ansible.builtin.systemd_service:
+    name: mysql-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ _ispl_dbb_units is changed }}"
+  when: not (ansible_check_mode and _ispl_dbb_units is changed) # unit only exists after the copy
