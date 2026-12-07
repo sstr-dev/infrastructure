@@ -1,5 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customDatasources": {
+    // used by kubernetes/apps/*/system-upgrade/upgrades/talosupgrade.yaml
+    // (# renovate: datasource=custom.talos-factory depName=siderolabs/talos); was never defined -> no Talos updates.
+    // https://factory.talos.dev/versions returns a JSON array of version strings (incl. alpha/beta: ignoreUnstable drops them)
+    "talos-factory": {
+      "defaultRegistryUrlTemplate": "https://factory.talos.dev/versions",
+      "format": "json",
+      "transformTemplates": ["{\"releases\": [$.{\"version\": $}]}"],
+    },
+  },
   "customManagers": [
     {
       "customType": "regex",

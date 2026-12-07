@@ -32,6 +32,12 @@
       "allowedVersions": "<19"
     },
     {
+      "description": "Talos + Kubernetes (kubelet) upgrades roll every node of all clusters via tuppr: never automerge, keep them out of the Bulk Merge PRs workflow (label hold) -> merge one by one in a quiet window.",
+      "matchPackageNames": ["siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
+      "automerge": false,
+      "addLabels": ["hold"]
+    },
+    {
       "description": "Process terraform files",
       "matchManagers": ["terraform"],
       "matchDatasources": ["terraform-provider"],
