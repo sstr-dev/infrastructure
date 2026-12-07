@@ -1,0 +1,61 @@
+# srv1 exporters (job = exporter type like in main, instance = srv1)
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: srv1-node
+spec:
+  scrapeInterval: 1m
+  scrapeTimeout: 20s
+  staticConfigs:
+    - targets:
+        - 192.168.78.10:9100
+  metricsPath: /metrics
+  relabelings:
+    - action: replace
+      targetLabel: job
+      replacement: node-exporter
+    - action: replace
+      targetLabel: instance
+      replacement: srv1
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: srv1-postfix
+spec:
+  scrapeInterval: 1m
+  scrapeTimeout: 20s
+  staticConfigs:
+    - targets:
+        - 192.168.78.10:9154
+  metricsPath: /metrics
+  relabelings:
+    - action: replace
+      targetLabel: job
+      replacement: postfix-exporter
+    - action: replace
+      targetLabel: instance
+      replacement: srv1
+---
+# yaml-language-server: $schema=https://schemas.sstr.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: srv1-mysqld
+spec:
+  scrapeInterval: 1m
+  scrapeTimeout: 20s
+  staticConfigs:
+    - targets:
+        - 192.168.78.10:9104
+  metricsPath: /metrics
+  relabelings:
+    - action: replace
+      targetLabel: job
+      replacement: mysqld-exporter
+    - action: replace
+      targetLabel: instance
+      replacement: srv1

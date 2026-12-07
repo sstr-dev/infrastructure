@@ -1,0 +1,23 @@
+---
+# Scrape of the ISPConfig VM srv1 (DMZ 192.168.78.10) exporters: node (+ rspamd textfile), postfix, mysqld.
+# Installed by Ansible role ispconfig_local; OPNsense LAN rule 284 (HRZ01_K8S_NODES -> DMZ_ISPCONFIG:9100/9104/9154).
+# Agent remote_write -> main (cluster=hrz01); dashboards/alerts in main observability/local-monitoring.
+# yaml-language-server: $schema=https://schemas.sstr.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app ispconfig-srv1
+spec:
+  dependsOn:
+    - name: kube-prometheus-stack # ScrapeConfig CRD + agent
+  interval: 1h
+  path: ./kubernetes/apps/hrz01/observability/exporters/ispconfig-srv1
+  postBuild:
+    substitute:
+      APP: *app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
