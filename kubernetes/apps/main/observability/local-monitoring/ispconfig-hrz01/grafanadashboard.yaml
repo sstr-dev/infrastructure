@@ -1,0 +1,50 @@
+# ISPConfig srv1 (hrz01): exporters via ScrapeConfig in hrz01 -> agent -> main. Node metrics: "Node Exporter Full"
+# (datasource prometheus-hrz01, instance srv1).
+---
+# MySQL Exporter Quickstart (grafana.com 14057): own datasource variable -> pick prometheus-hrz01 in the dashboard
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: mysql-ispconfig-hrz01
+spec:
+  allowCrossNamespaceImport: true
+  folder: infrastructure
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  url: https://grafana.com/api/dashboards/14057/revisions/1/download
+---
+# Postfix (grafana.com 10013, postfix_exporter): 465/587 lines are not parsed by exporter 0.3.0 (port 25, queue, lmtp ok)
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: postfix-ispconfig-hrz01
+spec:
+  allowCrossNamespaceImport: true
+  folder: infrastructure
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasources:
+    - datasourceName: prometheus-hrz01
+      inputName: DS_PROMETHEUS
+  url: https://grafana.com/api/dashboards/10013/revisions/2/download
+---
+# Rspamd stat (grafana.com 18075): selects job="rspamd" (set by metricRelabelings of ScrapeConfig srv1-node)
+# yaml-language-server: $schema=https://schemas.sstr.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: rspamd-ispconfig-hrz01
+spec:
+  allowCrossNamespaceImport: true
+  folder: infrastructure
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasources:
+    - datasourceName: prometheus-hrz01
+      inputName: DS_PROMETHEUS
+  url: https://grafana.com/api/dashboards/18075/revisions/1/download

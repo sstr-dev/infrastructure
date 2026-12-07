@@ -19,6 +19,14 @@ spec:
     - action: replace
       targetLabel: instance
       replacement: srv1
+  # rspamd_* come from the textfile (timer rspamd-metrics-textfile) -> own job, like a direct rspamd scrape
+  # (dashboard grafana.com 18075 selects job="rspamd"); up{job="node-exporter"} stays as is
+  metricRelabelings:
+    - sourceLabels: [__name__]
+      regex: rspamd_.*
+      action: replace
+      targetLabel: job
+      replacement: rspamd
 ---
 # yaml-language-server: $schema=https://schemas.sstr.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
 apiVersion: monitoring.coreos.com/v1alpha1

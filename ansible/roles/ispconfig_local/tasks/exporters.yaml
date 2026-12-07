@@ -67,7 +67,18 @@
         --config.my-cnf=/etc/mysql/prometheus-exporter.cnf
   loop_control:
     label: "{{ item.name }}"
-  notify: "Restart prometheus-{{ item.name }}"
+  register: _ispl_exp_args
+
+# only the exporter whose arguments changed (a templated notify in a loop would restart all three;
+# a postfix-exporter restart resets its log counters)
+- name: ISPConfig local | exporters | restart exporters with changed arguments
+  ansible.builtin.systemd_service:
+    name: "prometheus-{{ item.item.name }}"
+    state: restarted
+  loop: "{{ _ispl_exp_args.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.changed and not (ansible_check_mode and _ispl_exp_pkgs is changed)
 
 # rspamd /metrics needs the controller password -> root timer writes a textfile for node-exporter (variant A, 2026-12-07)
 - name: ISPConfig local | exporters | node-exporter textfile directory

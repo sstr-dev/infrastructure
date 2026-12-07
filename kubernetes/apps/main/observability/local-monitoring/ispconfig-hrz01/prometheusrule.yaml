@@ -1,0 +1,73 @@
+---
+# ISPConfig srv1 (hrz01, exporters via ScrapeConfig, agent remote_write). Generic node alerts (filesystem, memory,
+# clock, ...) of kube-prometheus-stack already match job="node-exporter",instance="srv1". If the whole cluster/tunnel
+# is gone, RemoteClusterMetricsMissing (ingest/prometheusrule.yaml) fires instead.
+# yaml-language-server: $schema=https://schemas.sstr.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ispconfig-hrz01
+spec:
+  groups:
+    - name: ispconfig-hrz01
+      rules:
+        - alert: ISPConfigExporterDown
+          expr: up{cluster="hrz01",instance="srv1"} == 0
+          for: 10m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "srv1 {{ $labels.job }} not scrapeable for 10m (exporter, OPNsense LAN rule 284 or VM down)"
+        - alert: ISPConfigServiceDown
+          expr: >-
+            node_systemd_unit_state{cluster="hrz01",instance="srv1",state="active",
+            name=~"(apache2|postfix|dovecot|rspamd|mariadb|redis-server|pure-ftpd-mysql|php[0-9.]+-fpm)[.]service"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            cluster: hrz01
+          annotations:
+            summary: "srv1: {{ $labels.name }} not active for 5m"
+        - alert: ISPConfigUnitFailed
+          expr: node_systemd_unit_state{cluster="hrz01",instance="srv1",state="failed"} == 1
+          for: 15m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "srv1: {{ $labels.name }} failed (e.g. k8s-cert-sync, rspamd-metrics-textfile, fail2ban, clamav)"
+        - alert: ISPConfigMySQLDown
+          expr: mysql_up{cluster="hrz01",instance="srv1"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            cluster: hrz01
+          annotations:
+            summary: "srv1: MariaDB not reachable by mysqld-exporter for 5m"
+        - alert: ISPConfigMailQueueDeferred
+          expr: sum(postfix_showq_message_age_seconds_count{cluster="hrz01",instance="srv1",queue="deferred"}) > 20
+          for: 30m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "srv1: {{ $value }} mails deferred for 30m (remote rejects, DNS, outbound port 25?)"
+        - alert: ISPConfigMailQueueActive
+          expr: sum(postfix_showq_message_age_seconds_count{cluster="hrz01",instance="srv1",queue=~"active|incoming"}) > 100
+          for: 15m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "srv1: {{ $value }} mails in the active/incoming queue for 15m (delivery stuck or spam run)"
+        - alert: ISPConfigRspamdMetricsStale
+          expr: >-
+            rspamd_textfile_scrape_success{cluster="hrz01",instance="srv1"} == 0
+            or (time() - node_textfile_mtime_seconds{cluster="hrz01",instance="srv1",file=~".*rspamd[.]prom"}) > 600
+          for: 15m
+          labels:
+            severity: warning
+            cluster: hrz01
+          annotations:
+            summary: "srv1: rspamd metrics not updated (timer rspamd-metrics-textfile, rspamd controller or ISPConfig password)"

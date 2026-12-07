@@ -90,7 +90,8 @@ ispconfig_local_mysqld_exporter_port: 9104
 ispconfig_local_node_exporter_textfile_dir: /var/lib/prometheus/node-exporter
 # ISPConfig server id whose server.config holds rspamd_password (single server = 1)
 ispconfig_local_server_id: 1
-# systemd collector: only the services that matter (keeps the series count small)
+# systemd collector: only the services that matter (keeps the series count small). Debian 13 runs postfix.service
+# itself (postfix@-.service stays inactive).
 ispconfig_local_node_exporter_units: >-
-  (apache2|postfix@-|dovecot|rspamd|mariadb|redis-server|pure-ftpd-mysql|fail2ban|wazuh-agent|clamav-daemon|clamav-freshclam|php[0-9.]+-fpm|k8s-cert-sync.*|rspamd-metrics-textfile|cron)[.](service|timer)
+  (apache2|postfix(@-)?|dovecot|rspamd|mariadb|redis-server|pure-ftpd-mysql|fail2ban|wazuh-agent|clamav-daemon|clamav-freshclam|php[0-9.]+-fpm|k8s-cert-sync.*|rspamd-metrics-textfile|cron)[.](service|timer)
 
