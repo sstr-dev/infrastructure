@@ -5,6 +5,7 @@
 | Job                        | Provider | Schedule | Notes |
 |----------------------------|----------|----------|-------|
 | [forgejo](./forgejo.yaml)  | Forgejo  | hourly   | Autodiscovers `sstr-dev/*` as bot user `renovate`. |
+| [github](./github.yaml)    | GitHub   | hourly :30 | `sstr-dev/infrastructure` via GitHub App `sstr-app` (own key), persistent cache PVC. The Action `.github/workflows/renovate.yaml` is manual-only (fallback). |
 
 ## Forgejo setup
 

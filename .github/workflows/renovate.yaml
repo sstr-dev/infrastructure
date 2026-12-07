@@ -2,12 +2,10 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: "Renovate"
 
+# Scheduled runs moved to the renovate-operator in cluster main (kubernetes/apps/main/renovate/renovate-jobs/github.yaml,
+# hourly :30, persistent cache). This workflow stays as a manual fallback (main down). Do not re-enable schedule/push while
+# the operator job is active: two Renovates would fight over the same branches.
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - .renovaterc.json5
-      - .renovate/**.json5
   workflow_dispatch:
     inputs:
       dryRun:
@@ -27,11 +25,6 @@ on:
         description: Renovate Version
         default: latest
         required: true
-  schedule:
-    #- cron: "0 * * * *" # Every hour
-    #- cron: "0 */6 * * *" # Every 6 hours
-    - cron: "0 */24 * * *" # Every 24 hours
-
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
@@ -44,8 +37,8 @@ jobs:
   renovate:
     name: Renovate
     runs-on: ubuntu-latest
-    # Manual runs only for gznzeus; schedule and push always run
-    if: ${{ github.event_name != 'workflow_dispatch' || github.actor == 'gznzeus' }}
+    # Manual runs only for gznzeus
+    if: ${{ github.actor == 'gznzeus' }}
     #runs-on: home-ops-runner
     #runs-on: ["gha-runner-scale-set"]
     permissions:

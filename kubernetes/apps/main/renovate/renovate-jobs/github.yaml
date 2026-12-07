@@ -1,0 +1,76 @@
+---
+# GitHub: sstr-dev/infrastructure (public). Replaces the scheduled GitHub Action (.github/workflows/renovate.yaml keeps
+# workflow_dispatch only, as a fallback when main is down). Auth = the SAME GitHub App as the Action ("sstr-app"), with its
+# own private key for the cluster: same bot author -> Renovate keeps rebasing the existing renovate/* branches.
+# Persistent cache PVC: lookups + repository cache survive between runs (the Action started cold every time, ~11-19 min).
+# yaml-language-server: $schema=https://schemas.sstr.dev/renovate-operator.mogenius.com/renovatejob_v1alpha1.json
+apiVersion: renovate-operator.mogenius.com/v1alpha1
+kind: RenovateJob
+metadata:
+  name: github
+spec:
+  discoveryFilters:
+    - sstr-dev/infrastructure
+  dnsPolicy: Default
+  extraEnv:
+    - name: LOG_LEVEL
+      value: info
+    - name: RENOVATE_ONBOARDING
+      value: "false"
+    - name: RENOVATE_INTERNAL_CHECKS_FILTER
+      value: strict
+    - name: RENOVATE_PLATFORM_COMMIT
+      value: enabled
+    - name: RENOVATE_REPOSITORY_CACHE
+      value: enabled
+    - name: RENOVATE_CACHE_DIR
+      value: /cache
+  extraVolumes:
+    - name: cache
+      persistentVolumeClaim:
+        claimName: renovate-github-cache
+  extraVolumeMounts:
+    - name: cache
+      mountPath: /cache
+  githubAppReference:
+    secretName: renovate-github-secret
+    appIdSecretKey: GITHUB_APP_ID
+    installationIdSecretKey: GITHUB_APP_INSTALLATION_ID
+    pemSecretKey: GITHUB_APP_PRIVATE_KEY
+  # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
+  image: ghcr.io/renovatebot/renovate:44.264.1
+  parallelism: 1
+  provider:
+    name: github
+    endpoint: https://api.github.com/
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 2Gi
+  scratchVolume:
+    enabled: true
+    ephemeral:
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 10Gi
+          storageClassName: local-hostpath
+  schedule: 30 * * * *
+---
+# RWO local-hostpath: pins the GitHub job pods to one node (parallelism 1 -> no conflict)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: renovate-github-cache
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: local-hostpath
