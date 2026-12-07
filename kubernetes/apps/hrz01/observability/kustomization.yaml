@@ -15,4 +15,5 @@ resources:
   - ./prometheus-operator-crds.yaml
   - ./kube-prometheus-stack.yaml
   - ./grafana.yaml
-  - ./opnsense-exporter.yaml
+  # Exporters
+  - ./exporters
