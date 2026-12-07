@@ -78,3 +78,19 @@ ispconfig_local_disable_units: [clamav-freshclam-once.timer]
 
 # rspamd DNS (override.d/options.inc); empty = keep the installer default 127.0.0.1:53 (needs a local unbound)
 ispconfig_local_rspamd_nameservers: ["192.168.78.1:53:10"]
+
+# Prometheus exporters (node, postfix, mysqld), scraped from hrz01 (ScrapeConfig) through an OPNsense LAN -> DMZ rule.
+# Listen only on the DMZ address of the VM.
+ispconfig_local_exporters: true
+ispconfig_local_exporters_listen: "{{ ansible_host | default(inventory_hostname) }}"
+ispconfig_local_node_exporter_port: 9100
+ispconfig_local_postfix_exporter_port: 9154
+ispconfig_local_mysqld_exporter_port: 9104
+# node-exporter textfile collector (rspamd metrics written by the timer rspamd-metrics-textfile)
+ispconfig_local_node_exporter_textfile_dir: /var/lib/prometheus/node-exporter
+# ISPConfig server id whose server.config holds rspamd_password (single server = 1)
+ispconfig_local_server_id: 1
+# systemd collector: only the services that matter (keeps the series count small)
+ispconfig_local_node_exporter_units: >-
+  (apache2|postfix@-|dovecot|rspamd|mariadb|redis-server|pure-ftpd-mysql|fail2ban|wazuh-agent|clamav-daemon|clamav-freshclam|php[0-9.]+-fpm|k8s-cert-sync.*|rspamd-metrics-textfile|cron)[.](service|timer)
+

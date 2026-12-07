@@ -1,0 +1,28 @@
+#!/bin/bash
+# {{ ansible_managed }} (role ispconfig_local)
+# rspamd /metrics -> node-exporter textfile collector. Runs as root (systemd timer rspamd-metrics-textfile).
+# Password = ISPConfig's plaintext rspamd_password from dbispconfig (server.config): read at runtime, passed to curl on
+# stdin (not on the command line), never written to disk. Only rspamd_* series (process_* would clash with node-exporter).
+set -euo pipefail
+OUT={{ ispconfig_local_node_exporter_textfile_dir }}/rspamd.prom
+TMP="$OUT.$$"
+trap 'rm -f "$TMP"' EXIT
+
+pw=$(mysql -N -B dbispconfig -e "SELECT config FROM server WHERE server_id={{ ispconfig_local_server_id }}" \
+     | sed 's/\\n/\n/g' | sed -n 's/^rspamd_password=//p')
+ok=0
+if [ -n "$pw" ] && printf 'Password: %s\n' "$pw" \
+     | curl -sf --max-time 10 -H @- http://127.0.0.1:11334/metrics | grep -E '^(# (HELP|TYPE) )?rspamd_' > "$TMP"; then
+  ok=1
+else
+  : > "$TMP"
+fi
+unset pw
+cat >> "$TMP" <<METRIC
+# HELP rspamd_textfile_scrape_success 1 if the last fetch of rspamd /metrics worked (timer rspamd-metrics-textfile)
+# TYPE rspamd_textfile_scrape_success gauge
+rspamd_textfile_scrape_success $ok
+METRIC
+chmod 0644 "$TMP"
+mv "$TMP" "$OUT"
+[ "$ok" = 1 ]

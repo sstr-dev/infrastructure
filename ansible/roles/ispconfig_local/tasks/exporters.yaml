@@ -1,0 +1,143 @@
+---
+# Prometheus exporters (Debian packages), scraped from hrz01 (ScrapeConfig in observability, agent -> main).
+# Listen only on the DMZ address; reachable only through the OPNsense LAN -> DMZ rule from the hrz01 k8s nodes.
+# No TLS/auth on the exporters (same as the node-exporters elsewhere); the MariaDB user has monitoring privileges only.
+- name: ISPConfig local | exporters | packages
+  ansible.builtin.apt:
+    name: [prometheus-node-exporter, prometheus-postfix-exporter, prometheus-mysqld-exporter]
+    state: present
+    install_recommends: false # node-exporter recommends the textfile collector scripts + their timers
+    update_cache: true
+    cache_valid_time: 3600
+  register: _ispl_exp_pkgs
+
+- name: ISPConfig local | exporters | MariaDB grants of the exporter user
+  ansible.builtin.command: mysql -N -B -e "SHOW GRANTS FOR 'prometheus'@'localhost'"
+  register: _ispl_exp_grants
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# unix_socket auth: the exporter runs as OS user prometheus -> no password anywhere. Read-only monitoring privileges,
+# no SELECT on customer databases.
+- name: ISPConfig local | exporters | MariaDB exporter user
+  ansible.builtin.command: >-
+    mysql -e "CREATE USER IF NOT EXISTS 'prometheus'@'localhost' IDENTIFIED VIA unix_socket;
+    GRANT PROCESS, BINLOG MONITOR, SLAVE MONITOR ON *.* TO 'prometheus'@'localhost'"
+  when: >-
+    _ispl_exp_grants.rc != 0 or
+    ('PROCESS' not in _ispl_exp_grants.stdout) or ('SLAVE MONITOR' not in _ispl_exp_grants.stdout)
+  changed_when: true
+
+- name: ISPConfig local | exporters | mysqld-exporter client config (socket, no password)
+  ansible.builtin.copy:
+    dest: /etc/mysql/prometheus-exporter.cnf
+    content: |
+      # Ansible managed (role ispconfig_local): mysqld-exporter, unix_socket auth as OS user prometheus
+      [client]
+      user = prometheus
+      socket = /run/mysqld/mysqld.sock
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart prometheus-mysqld-exporter
+
+- name: ISPConfig local | exporters | arguments
+  ansible.builtin.copy:
+    dest: "/etc/default/prometheus-{{ item.name }}"
+    content: |
+      # Ansible managed (role ispconfig_local)
+      ARGS="{{ item.args }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: node-exporter
+      args: >-
+        --web.listen-address={{ ispconfig_local_exporters_listen }}:{{ ispconfig_local_node_exporter_port }}
+        --collector.systemd --collector.systemd.unit-include={{ ispconfig_local_node_exporter_units }}
+        --collector.textfile.directory={{ ispconfig_local_node_exporter_textfile_dir }}
+    - name: postfix-exporter
+      args: >-
+        --web.listen-address={{ ispconfig_local_exporters_listen }}:{{ ispconfig_local_postfix_exporter_port }}
+        --postfix.logfile_path=/var/log/mail.log
+    - name: mysqld-exporter
+      args: >-
+        --web.listen-address={{ ispconfig_local_exporters_listen }}:{{ ispconfig_local_mysqld_exporter_port }}
+        --config.my-cnf=/etc/mysql/prometheus-exporter.cnf
+  loop_control:
+    label: "{{ item.name }}"
+  notify: "Restart prometheus-{{ item.name }}"
+
+# rspamd /metrics needs the controller password -> root timer writes a textfile for node-exporter (variant A, 2026-12-07)
+- name: ISPConfig local | exporters | node-exporter textfile directory
+  ansible.builtin.file:
+    path: "{{ ispconfig_local_node_exporter_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: ISPConfig local | exporters | rspamd metrics script
+  ansible.builtin.template:
+    src: rspamd-metrics-textfile.sh.j2
+    dest: /usr/local/sbin/rspamd-metrics-textfile
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: ISPConfig local | exporters | rspamd metrics units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: rspamd-metrics-textfile.service
+      content: |
+        # Ansible managed (role ispconfig_local)
+        [Unit]
+        Description=rspamd /metrics -> node-exporter textfile
+        After=rspamd.service mariadb.service
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/rspamd-metrics-textfile
+        NoNewPrivileges=true
+        PrivateTmp=true
+        ProtectSystem=strict
+        ProtectHome=read-only
+        ReadWritePaths={{ ispconfig_local_node_exporter_textfile_dir }}
+    - name: rspamd-metrics-textfile.timer
+      content: |
+        # Ansible managed (role ispconfig_local)
+        [Unit]
+        Description=rspamd /metrics -> node-exporter textfile, every minute
+
+        [Timer]
+        OnBootSec=1min
+        OnUnitActiveSec=1min
+        AccuracySec=10s
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  register: _ispl_rspamd_units
+
+- name: ISPConfig local | exporters | rspamd metrics timer
+  ansible.builtin.systemd_service:
+    name: rspamd-metrics-textfile.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ _ispl_rspamd_units is changed }}"
+  when: not (ansible_check_mode and _ispl_rspamd_units is changed) # unit only exists after the copy
+
+- name: ISPConfig local | exporters | services enabled and running
+  ansible.builtin.systemd_service:
+    name: "prometheus-{{ item }}"
+    enabled: true
+    state: started
+  loop: [node-exporter, postfix-exporter, mysqld-exporter]
+  when: not (ansible_check_mode and _ispl_exp_pkgs is changed) # units only exist after the install

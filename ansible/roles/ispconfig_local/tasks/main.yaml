@@ -228,3 +228,8 @@
       when: item.changed
       changed_when: true
       failed_when: false
+
+    # ----------------------------------------------------------- Prometheus exporters
+    - name: ISPConfig local | exporters
+      ansible.builtin.include_tasks: exporters.yaml
+      when: ispconfig_local_exporters | bool
