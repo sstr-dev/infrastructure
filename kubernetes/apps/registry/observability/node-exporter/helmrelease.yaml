@@ -28,9 +28,8 @@ spec:
     releaseLabel: true # disable for victoria-metrics
     podLabels:
       jobLabel: node-exporter
-    extraArgs:
-      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$
+    # no extraArgs: the chart defaults (5.x extraArgs, 6.x defaultArgs) already exclude the same mount points and fs types
+    # (+ run/containerd, erofs). Our own copy would duplicate the flags with 6.x -> node_exporter refuses to start.
     prometheus:
       monitor:
         enabled: true
