@@ -67,7 +67,7 @@ spec:
             restartPolicy: Never
             containers:
               - name: main
-                image: ghcr.io/sstr-dev/forgejo-runner:26.04@sha256:de1080144cd4b01e57fa6cc465ce58185165adb28944f0fe73a871f561c7dcf4
+                image: ghcr.io/sstr-dev/forgejo-runner:26.04@sha256:0621c8b4921cfd5a5666ed8bba18f5d73bad26322b528230dddb675fcf120260
                 imagePullPolicy: IfNotPresent
                 env:
                   - name: DEBIAN_FRONTEND
@@ -125,7 +125,7 @@ spec:
                   failureThreshold: 30
             containers:
               - name: main
-                image: ghcr.io/sstr-dev/forgejo-runner:26.04@sha256:de1080144cd4b01e57fa6cc465ce58185165adb28944f0fe73a871f561c7dcf4
+                image: ghcr.io/sstr-dev/forgejo-runner:26.04@sha256:0621c8b4921cfd5a5666ed8bba18f5d73bad26322b528230dddb675fcf120260
                 imagePullPolicy: IfNotPresent
                 env:
                   - name: DEBIAN_FRONTEND
