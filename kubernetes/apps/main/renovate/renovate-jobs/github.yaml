@@ -38,7 +38,7 @@ spec:
     installationIdSecretKey: GITHUB_APP_INSTALLATION_ID
     pemSecretKey: GITHUB_APP_PRIVATE_KEY
   # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
-  image: ghcr.io/renovatebot/renovate:45.24.6
+  image: ghcr.io/renovatebot/renovate:45.24.7
   parallelism: 1
   provider:
     name: github
