@@ -26,7 +26,7 @@ spec:
           "$schema": "https://docs.renovatebot.com/renovate-schema.json",
           "extends": ["local>sstr-dev/renovate-config"]
         }
-  image: ghcr.io/renovatebot/renovate:45.23.2
+  image: ghcr.io/renovatebot/renovate:45.24.1
   parallelism: 3
   provider:
     name: forgejo
