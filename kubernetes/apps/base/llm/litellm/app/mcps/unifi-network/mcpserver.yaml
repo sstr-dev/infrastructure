@@ -18,7 +18,7 @@ spec:
     server_id: unifi_network
   workload:
     # renovate: datasource=docker depName=ghcr.io/sirkirby/unifi-network-mcp
-    image: ghcr.io/sirkirby/unifi-network-mcp:0.55.2@sha256:f4cf2ed0261680128f7af48901123d626c4da206ab3600c6260fd25cc206be7f
+    image: ghcr.io/sirkirby/unifi-network-mcp:0.57.0@sha256:b06eb5d3065c5c3d266920a5c32f3aa551974fe975a24cc7341caf4a0359e8e8
     env:
       - name: UNIFI_MCP_HTTP_ENABLED
         value: "true"
