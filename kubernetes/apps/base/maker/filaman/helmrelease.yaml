@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/fire-devils/filaman-system
-              tag: v3.7.3
+              tag: v3.8.0
             env:
               TZ: ${CLUSTER_TIMEZONE}
             envFrom:
