@@ -71,10 +71,11 @@
 
   <!-- 31151 (L10, "Multiple web server 400 error codes") on the public ISPConfig sites = bots probing for .env/.bak/*.php;
        on 2026-12-06 it fired 293x in 4.5 h, all 404/403, no 2xx -> visible in the dashboard, no push.
-       Successful attacks are still covered by the built-in rules (e.g. 31106 attack with 200, 31516 suspicious URL). -->
+       Successful attacks are still covered by the built-in rules (e.g. 31106 attack with 200, 31516 suspicious URL).
+       <location> is matched against "(agent) ip->path" for agent events, so no ^ anchor (fixed 2026-12-12). -->
   <rule id="100820" level="6">
     <if_sid>31151</if_sid>
-    <location type="pcre2">^/var/log/ispconfig/httpd/</location>
+    <location type="pcre2">->/var/log/ispconfig/httpd/</location>
     <description>ISPConfig sites: web scan from $(srcip) (many 4xx, no push)</description>
     <mitre>
       <id>T1595.002</id>
