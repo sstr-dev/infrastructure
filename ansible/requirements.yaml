@@ -4,4 +4,4 @@
 collections:
     # https://github.com/ansible-collections/community.sops (vars plugin for *.sops.yaml)
   - name: community.sops
-    version: 2.5.1
+    version: 2.5.2
