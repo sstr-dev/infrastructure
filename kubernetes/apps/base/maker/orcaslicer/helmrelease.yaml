@@ -1,0 +1,124 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app orcaslicer
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      orcaslicer:
+        replicas: ${REPLICAS:=1}
+        # single desktop session: never run two pods on the same /config
+        strategy: Recreate
+        pod:
+          labels:
+            app.kubernetes.io/component: application
+        containers:
+          app:
+            # Selkies-based desktop streamed to the browser (WebSocket on :3000).
+            # No GPU on main: OpenGL falls back to llvmpipe (software rendering).
+            image:
+              repository: ghcr.io/linuxserver/orcaslicer
+              tag: v2.5.3-ls56@sha256:c7c84884fcead92d52201f1a22640edbe2d816b3f2e20a09ca26ca221fb5376a
+            env:
+              # match Unraid's nobody:users so NFS writes land with the expected owner
+              PUID: 99
+              PGID: 100
+              TZ: ${CLUSTER_TIMEZONE}
+              TITLE: OrcaSlicer
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 3000
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 6
+              readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 4Gi
+
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+
+    route:
+      app:
+        hostnames:
+          - '{{ .Release.Name }}.${SECRET_MAIN_DOMAIN_NAME}'
+        parentRefs:
+          - name: ${GATEWAY:=envoy-external}
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
+        annotations:
+          #gethomepage.dev/enabled: "true"
+          #gethomepage.dev/group: "3D Printing"
+          #gethomepage.dev/name: OrcaSlicer
+          #gethomepage.dev/icon: orcaslicer.png
+          #gethomepage.dev/description: Slicer im Browser
+          # gatus runs with --auto-httproute: opt out explicitly
+          gatus.home-operations.com/enabled: "false"
+          #gatus.home-operations.com/endpoint: |
+          #  group: Maker
+          #  conditions: ["[STATUS] == 302"]
+
+    persistence:
+      # config: Orca profiles, printers, desktop state; data: sliced output and scratch files
+      data:
+        type: nfs
+        server: nas.main.internal
+        path: /mnt/user/applications/orcaslicer
+        globalMounts:
+          - path: /config
+            subPath: config
+          - path: /data
+            subPath: data
+      # Manyfold library, read-only for import
+      models:
+        type: nfs
+        server: nas.main.internal
+        path: /mnt/user/applications/manyfold
+        globalMounts:
+          - path: /models
+            subPath: libraries
+            readOnly: true
+      # Chromium/GTK/Selkies need more than the default 64Mi /dev/shm
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /dev/shm
