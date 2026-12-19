@@ -52,7 +52,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sstr-dev/manyfold
-              tag: 0.154.4@sha256:73a58e8b238105335c931489dc8180ac58484a936b6bbf94d1af411177851a20
+              tag: 0.155.0@sha256:83133067c16bc58d20fcc1223bcbccf4c9818a7cacfa8ebee87afe37991d4c50
             env:
               PORT: &port 3214
               PUID: 99
