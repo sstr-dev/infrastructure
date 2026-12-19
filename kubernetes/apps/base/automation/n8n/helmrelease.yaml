@@ -37,7 +37,7 @@ spec:
             image:
               repository: ghcr.io/n8n-io/n8n
               # renovate: datasource=github-releases depName=n8n-io/n8n
-              tag: 3.6.2
+              tag: 3.7.4
               pullPolicy: IfNotPresent
             env:
               #===CORE SETTINGS===
