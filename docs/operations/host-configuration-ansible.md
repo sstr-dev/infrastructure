@@ -46,6 +46,7 @@ All tasks live in `.taskfiles/Ansible/` (namespace `ansible`) and use `.venv` pl
 | `task ansible:setup:ispconfig:config` | playbook `remote/servers/ispconfig/setup.yaml` |
 | `task ansible:setup:proxmox_ext:config` | playbook `remote/servers/proxmox_ext/setup.yaml` |
 | `task ansible:setup:wazuh:config` | playbook `remote/servers/wazuh/setup.yaml` |
+| `task ansible:setup:netcup:config` | playbook `remote/servers/netcup/setup.yaml` |
 
 Arguments after `--` go to `ansible-playbook`, e.g. `-- --check --diff`, `-- --limit <host>`, `-- --tags upgrade` (dist-upgrade via `base`).
 
@@ -73,12 +74,12 @@ Run these from the repo root with direnv loaded. `KUBECONFIG` then contains all 
 
 Inventory groups (local `inventory.yaml`):
 - `servers` (`proxmox`, `proxmox_ext`, `ispconfig`, `wazuh`, `games`); `games` holds the Pelican game servers and has no playbook.
-- `external` (`netbird`)
+- `external` (`netcup`)
 - `routers` (`opnsense` primary/secondary)
 - `switches` (`sx6036`, `icx7250`)
 - `power` (`mpr3141`)
 
-Only the `servers` groups have playbooks; the others are for `ping`/`console`/ad-hoc commands. New groups must be added to the
+Only the `servers` groups and `netcup` have playbooks; the others are for `ping`/`console`/ad-hoc commands. New groups must be added to the
 inventory under `servers.children` (4 spaces indent).
 
 | Group | Playbook | Roles (in order) | Purpose |
@@ -87,6 +88,7 @@ inventory under `servers.children` (4 spaces indent).
 | `proxmox_ext` | `remote/servers/proxmox_ext/setup.yaml` | `base`, `wazuh_agent`, `wg_egress_filter` | External Proxmox (Hetzner), connected via WireGuard `wg-unifi` |
 | `ispconfig` | `remote/servers/ispconfig/setup.yaml` | `base`, `wazuh_agent`, `k8s_cert_sync` | ISPConfig VM (mail/FTP) |
 | `wazuh` | `remote/servers/wazuh/setup.yaml` | `base`, `wazuh_manager_rules` | Wazuh all-in-one manager (LXC 10.0.60.16) |
+| `netcup` (`external`) | `remote/servers/netcup/setup.yaml` | `base`, `nftables_docker_host` | Netcup server (external VPS, Docker) |
 
 The roles under `ansible/roles/` are shared. Only `install_exporters` is Proxmox-local (`remote/servers/proxmox/roles/`).
 
@@ -146,6 +148,18 @@ Host vars (inventory):
      - 100800-899 ISPConfig (`ispconfig_rules.xml` + `ispconfig_decoders.xml`: fail2ban bans via journald, panel logins, 100820 web scan tuning)
    - **Agent groups:** `wazuh_manager_groups` lists the groups whose shared `agent.conf` lives in `files/groups/<name>/`
      (created if missing, checked with `verify-agent-conf`). Other groups stay hand-managed on the manager.
+
+### Netcup server (`external:&netcup`)
+
+1. **`base`.**
+2. **`nftables_docker_host`:** ports, Docker bridges and NAT subnets are set in the playbook. Bridges named `br-<id>` contain the
+   Docker network ID: if a network is recreated, update the name, otherwise its containers lose internet access.
+
+SSH is open in nftables. Limiting it to the home IP is the job of the netcup firewall (Server Control Panel), like the Robot
+firewall at Hetzner. That firewall is stateful for TCP only: replies to outgoing UDP need their own incoming rules (source port 7844
+for cloudflared, 123 for NTP).
+
+fail2ban, Docker (`daemon.json`), the compose stacks and cloudflared are **not** managed.
 
 ## Shared Roles
 
@@ -237,3 +251,12 @@ nftables port filter plus drop logging, **only** on one WireGuard interface. Oth
 - **Rollback:** `nft delete table inet <table>`, remove the PostUp/PostDown lines (backup file next to the conf).
 - **Tested** in a container: ruleset loaded, PostDown works, second run 0 changed, private key not in `--diff`.
 
+### `nftables_docker_host`
+
+Complete `/etc/nftables.conf` for a Docker host with `"iptables": false`: input filter (default drop), forwarding from the listed
+bridges to the WAN interface, and masquerading of the container subnets.
+
+- **SSH:** always open; `nftables_docker_host_ssh_saddrs` (inventory) optionally limits it to source addresses.
+- **Safety:** validated with `nft -c`; the previous file is kept as a backup next to it.
+- **Reload:** via handler, only on change. `flush ruleset` also removes the fail2ban chains, so fail2ban is restarted afterwards.
+- **Rollback:** copy the backup back, `systemctl reload nftables && systemctl restart fail2ban`.

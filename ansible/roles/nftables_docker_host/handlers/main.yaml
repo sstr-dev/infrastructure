@@ -1,0 +1,19 @@
+---
+# Reload, not restart: ExecStop flushes the ruleset and would leave the host open for a moment.
+- name: Nftables docker host | load ruleset
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: reloaded
+  listen: Nftables docker host changed
+
+- name: Nftables docker host | services
+  ansible.builtin.service_facts:
+  listen: Nftables docker host changed
+
+# "flush ruleset" also removes the fail2ban chains; a restart restores the bans from its database.
+- name: Nftables docker host | restore fail2ban bans
+  ansible.builtin.systemd_service:
+    name: fail2ban
+    state: restarted
+  when: ansible_facts.services['fail2ban.service'].state | default('') == 'running'
+  listen: Nftables docker host changed

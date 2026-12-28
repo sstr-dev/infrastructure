@@ -1,0 +1,14 @@
+---
+nftables_docker_host_wan_interface: eth0
+
+# SSH is always open. Optional: only from these IPv4 addresses/networks (set in the inventory: public repo).
+nftables_docker_host_ssh_port: 22
+nftables_docker_host_ssh_saddrs: []
+
+# Other input ports, open for everyone: [{ ports: [80, 443], comment: Web }]
+nftables_docker_host_tcp_ports: []
+nftables_docker_host_udp_ports: []
+
+# Docker bridges allowed out through the WAN interface, and the container subnets that are masqueraded.
+nftables_docker_host_bridges: []
+nftables_docker_host_nat_subnets: []

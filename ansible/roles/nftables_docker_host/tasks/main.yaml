@@ -1,0 +1,31 @@
+---
+- name: Nftables docker host | check variables
+  ansible.builtin.assert:
+    that:
+      - nftables_docker_host_ssh_port not in (nftables_docker_host_tcp_ports | map(attribute='ports') | flatten)
+      - nftables_docker_host_bridges | length > 0
+      - nftables_docker_host_nat_subnets | length > 0
+    fail_msg: "SSH port belongs in nftables_docker_host_ssh_port, or no bridges/subnets (containers without internet)"
+    quiet: true
+
+- name: Nftables docker host | nftables installed
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+    cache_valid_time: 3600
+
+- name: Nftables docker host | ruleset (validated with nft -c)
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+    validate: /usr/sbin/nft -c -f %s
+  notify: Nftables docker host changed
+
+- name: Nftables docker host | load at boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true

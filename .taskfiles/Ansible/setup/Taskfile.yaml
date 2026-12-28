@@ -6,3 +6,4 @@ includes:
   ispconfig: ./ispconfig.yaml
   proxmox_ext: ./proxmox_ext.yaml
   wazuh: ./wazuh.yaml
+  netcup: ./netcup.yaml

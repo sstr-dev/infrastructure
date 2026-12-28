@@ -1,0 +1,38 @@
+---
+# Netcup server (external VPS, Docker with iptables=false: nftables does the NAT for the containers).
+# task ansible:setup:netcup:config [-- --check --diff] [-- --tags firewall]
+- name: Netcup server
+  hosts: external:&netcup
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Base
+      ansible.builtin.include_role:
+        name: base
+
+    - name: Firewall
+      ansible.builtin.include_role:
+        name: nftables_docker_host
+        apply:
+          tags: [firewall]
+      vars:
+        nftables_docker_host_tcp_ports:
+          - { ports: [80, 443], comment: Caddy }
+          - { ports: [10000, 33073, 33080], comment: NetBird signal/management/relay }
+        nftables_docker_host_udp_ports:
+          - { ports: [443], comment: Caddy HTTP/3 }
+          - { ports: [3478], comment: STUN/TURN }
+          - { ports: [49152-65535], comment: TURN relay range }
+        # br-<id> = Docker network ID: changes when the network is recreated, update it here then.
+        nftables_docker_host_bridges:
+          - web0
+          - docker0
+          - br-5a5b14cde49d # egress
+          - br-aab79c9deada # docker-stacks_netbird
+        nftables_docker_host_nat_subnets:
+          - 172.17.0.0/16
+          - 10.0.0.0/24
+          - 10.10.0.0/24
+          - 10.10.3.0/24
+          - 10.10.4.0/24
+      tags: [firewall]

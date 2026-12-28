@@ -1,0 +1,52 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed }} (role nftables_docker_host)
+# After a manual reload: systemctl restart fail2ban (flush ruleset removes its bans).
+
+flush ruleset
+
+table inet basic-filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		iifname "lo" accept
+		ct state established,related accept
+		ct state invalid drop
+		icmp type echo-request counter limit rate 1/second accept
+		# IPv6 needs neighbor discovery (finds the gateway) and packet-too-big (path MTU)
+		icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, destination-unreachable, packet-too-big, time-exceeded, parameter-problem } accept
+		icmpv6 type echo-request counter limit rate 1/second accept
+		# SSH
+		{% if nftables_docker_host_ssh_saddrs %}ip saddr { {{ nftables_docker_host_ssh_saddrs | join(', ') }} } {% endif %}tcp dport {{ nftables_docker_host_ssh_port }} accept
+{% for r in nftables_docker_host_tcp_ports %}
+		# {{ r.comment }}
+		tcp dport { {{ r.ports | join(', ') }} } accept
+{% endfor %}
+{% for r in nftables_docker_host_udp_ports %}
+		# {{ r.comment }}
+		udp dport { {{ r.ports | join(', ') }} } accept
+{% endfor %}
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iifname { "{{ nftables_docker_host_bridges | join('", "') }}" } oifname "{{ nftables_docker_host_wan_interface }}" accept
+		reject with icmp type port-unreachable
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+	}
+}
+
+# Docker runs with iptables=false: masquerade the container subnets here.
+table ip nat {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr { {{ nftables_docker_host_nat_subnets | join(', ') }} } oifname "{{ nftables_docker_host_wan_interface }}" masquerade
+	}
+}
