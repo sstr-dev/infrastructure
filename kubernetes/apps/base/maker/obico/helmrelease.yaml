@@ -36,7 +36,7 @@ spec:
     server:
       image:
         repository: ghcr.io/gabe565/obico/web
-        tag: latest@sha256:a2c7d14dd5c0eec8aff336baf9c5ce5098ed6e168c42f4f860dfc808281c9213
+        tag: latest@sha256:12128b7acab13ceac06c0c0f5c565944ab8d44e03ef531b7a15fe9a7dca20a86
       # -- Server environment variables. [[ref]](https://github.com/TheSpaghettiDetective/obico-server/blob/master/dotenv.example)
       env:
         TZ: ${CLUSTER_TIMEZONE}
