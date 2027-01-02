@@ -1,0 +1,170 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app prusa-connect
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      prusa-connect:
+        # exactly one pod: SQLite has a single writer and the state volume is RWO
+        replicas: 1
+        strategy: Recreate
+        pod:
+          # must stay above core.shutdown_timeout (15s)
+          terminationGracePeriodSeconds: 30
+          securityContext:
+            runAsNonRoot: true
+            # Unraid nobody:users for the NFS share (image default is 10001:10001)
+            runAsUser: 99
+            runAsGroup: 100
+            fsGroup: 100
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        initContainers:
+          # a new version first proves its migrations against the existing database
+          upgrade-check:
+            image: &image
+              repository: ghcr.io/prusa3d/prusa-connect
+              tag: 0.1.0-beta.4@sha256:aa5304de0ead76ab868da2639a42b877f7080cc9e70274ed98e26df9fef079f0
+            command:
+              - /bin/sh
+              - -ec
+            args:
+              - |
+                if [ -e /config/config.d/authz.db ]; then
+                  exec /prusa_connect upgrade check -config /config/config.yaml
+                fi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            args:
+              - core
+              - -config
+              - /config/config.yaml
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: &port 8080
+                  periodSeconds: 10
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/readiness
+                    port: *port
+                  periodSeconds: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  periodSeconds: 2
+                  failureThreshold: 60
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+            securityContext: *securityContext
+
+    configMaps:
+      config:
+        data:
+          # Keys set here are fixed in the setup wizard. Sign-in (core.auth) is left out on
+          # purpose: the wizard asks for it and stores the answer in config.d/setup.yaml.
+          config.yaml: |
+            core:
+              api:
+                addr: ":8080"
+              log:
+                level: info
+                format: json
+              # pod network: Envoy is the proxy in front (login rate limit per client IP)
+              trusted_proxies:
+                - ${POD_CIDR:=10.42.0.0/16}
+              site: ${CLUSTER}
+              shutdown_timeout: 15s
+            resources:
+              storage:
+                local:
+                  type: filesystem
+                  enabled: true
+                  required: true
+                  config:
+                    root: /storage
+
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+
+    route:
+      app:
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: ${GATEWAY:=envoy-external}
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
+
+    persistence:
+      # config.yaml has to sit next to the writable config.d: the wizard always writes to
+      # <dir of config.yaml>/config.d. subPath is fine, the chart rolls the pod on changes.
+      config:
+        type: configMap
+        identifier: config
+        globalMounts:
+          - path: /config/config.yaml
+            subPath: config.yaml
+            readOnly: true
+      # database, wizard answers, certificates, installed extensions
+      # (claim comes from components/kopiur; SQLite stays off NFS)
+      state:
+        existingClaim: *app
+        globalMounts:
+          - path: /config/config.d
+      # uploaded print files
+      storage:
+        type: nfs
+        server: nas.main.internal
+        path: /mnt/user/applications/prusa-connect
+        globalMounts:
+          - path: /storage
+      tmp:
+        type: emptyDir
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /tmp

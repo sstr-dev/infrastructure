@@ -20,6 +20,19 @@
       "matchPackageNames": ["/mylar3/"]
     },
     {
+      "description": "Prusa Connect: semver instead of docker versioning, which treats '-beta.4' as a fixed suffix and never finds the next release",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/prusa3d/prusa-connect"],
+      "versioning": "semver"
+    },
+    {
+      "description": "Prusa Connect: follow prereleases (also of the next minor, e.g. 0.2.0-beta.1) only while a prerelease is pinned; once on a stable release, stable only",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/prusa3d/prusa-connect"],
+      "matchCurrentVersion": "/-(alpha|beta|rc)/",
+      "ignoreUnstable": false
+    },
+    {
       "description": "Keep Gotenberg on v8: Paperless (gotenberg-client 1.0) still uses the /forms/pdfengines routes and pdfa field removed in v9. See paperless-ngx/paperless-ngx#14702",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["gotenberg/gotenberg"],
