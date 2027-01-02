@@ -110,6 +110,18 @@ spec:
               # pod network: Envoy is the proxy in front (login rate limit per client IP)
               trusted_proxies:
                 - ${POD_CIDR:=10.42.0.0/16}
+              frontend:
+                # written into the prusa_printer_settings.ini of the add-printer page;
+                # the firmware stores at most 20 characters for the host
+                printer_address: http://${PRINTER_LB_IP}:8081
+              connectors:
+                xbuddy:
+                  type: xbuddy
+                  config:
+                    # own socket for printers: serves only the printer endpoints, no web app or API.
+                    # How printers are admitted stays open for the setup wizard.
+                    listener:
+                      addr: ":8081"
               site: ${CLUSTER}
               shutdown_timeout: 15s
             resources:
@@ -124,9 +136,18 @@ spec:
     service:
       app:
         controller: *app
+        primary: true
         ports:
           http:
             port: *port
+      printers:
+        controller: *app
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: ${PRINTER_LB_IP}
+        ports:
+          printers:
+            port: 8081
 
     route:
       app:
