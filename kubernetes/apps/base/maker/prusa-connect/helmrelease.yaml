@@ -160,7 +160,7 @@ spec:
       storage:
         type: nfs
         server: nas.main.internal
-        path: /mnt/user/applications/prusa-connect
+        path: /mnt/user/applications-test/prusa-connect
         globalMounts:
           - path: /storage
       tmp:
